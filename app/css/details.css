@@ -1,0 +1,79 @@
+.plot.detail-plot{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.detail-plot svg{user-select:none}
+.inspector .detail-section{display:flex;flex-direction:column;gap:clamp(4px,.74vh,10px);flex:none;border-top:1px solid var(--line);padding-top:1.1vh;font-size:var(--small)}
+.inspector .detail-section h3{font-size:1.3em}
+.inspector .detail-section .signal-row,.inspector .detail-section .link,.inspector .detail-section small,.inspector .detail-section .line-item{font-size:inherit}
+.inspector .detail-section small{color:var(--soft)}
+.inspector .detail-number{font:700 clamp(26px,2.55vw,42px)/1.23 var(--serif)}
+.inspector .detail-notice{font-size:var(--small);color:var(--soft)}
+
+.detail-band{display:grid;grid-template-columns:6em 1fr 5em;align-items:center;gap:8px}
+.detail-band b{text-align:right}
+.detail-band i{height:7px;background:var(--grid)}
+.detail-band em{display:block;height:100%}
+.extra-pair b.c,.extra-pair b.d{border-radius:4px;padding:.12em .45em;color:var(--bg)}
+.extra-pair b.c{background:var(--ice)}.extra-pair b.d{background:var(--lilac)}
+.set-members{color:var(--blue);font-size:1.23em}
+.column-hit:hover,.combination:focus-visible .column-hit,.group-hit:hover,.group-hit:focus-visible,.family-focus:focus-visible{fill:var(--blue);fill-opacity:.11}
+.extra-family:hover,.extra-family:focus-visible{outline:1px solid var(--blue)}
+.details-key{flex-wrap:wrap}
+.city-skyline text,.family-focus{user-select:none}
+@media(max-width:980px){
+  #studio .canvas:has(.detail-plot){min-height:762px}
+}
+@media(max-width:710px){.details-key{gap:3px}.details-key .encoding{flex-wrap:wrap}.detail-section .row{gap:6px}}
+@media(max-width:560px){.tabline>.tabs:has(button:nth-child(6)){gap:5px;overflow-x:auto;justify-content:space-between}.tabline>.tabs:has(button:nth-child(6)) button{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){
+  .column-hit,.group-hit{transition:fill-opacity .14s}
+  .city-skyline>rect:first-child{transition:stroke .14s}
+}
+
+/* 城市共用上方的整排空间。下方的点对和读数使用同一个已选职位族。 */
+#studio:has(.facet-board) {grid-template-columns:minmax(0,1fr);min-height:710px}
+#studio:has(.facet-board) .canvas {padding-inline:var(--pad)}
+.plot.facet-board {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(312px,28vw,500px);
+  grid-template-rows:minmax(230px,1.24fr) minmax(224px,1fr);
+  column-gap:var(--g);
+  min-height:454px;
+  overflow:visible;
+}
+.facet-board>div {position:relative;min-width:0;min-height:0}
+.facet-overview {grid-column:1/-1;border-bottom:1px solid var(--line)}
+.facet-board>div>svg {position:absolute;inset:0;width:100%;height:100%;font-family:var(--serif)}
+#studio .facet-board .inspector {
+  min-height:0!important;display:flex;flex-direction:column;
+  gap:clamp(5px,.78vh,13px);margin-top:.55em;padding:0 0 0 var(--g);
+  background:transparent;
+}
+#studio .facet-board .detail-section {border:0;padding:0;gap:.25em}
+#studio .facet-board .signal-row {grid-template-columns:1fr 1.2fr 1.2fr}
+#studio .facet-board .signal-row:last-of-type b {font-size:1.13em}
+#studio .facet-board .jump {font-size:var(--body);min-height:2em;height:2.35em}
+#studio .facet-board .detail-section p {font-size:.94em}
+@media(max-width:1100px) {
+  #studio:has(.facet-board) .heading {flex-wrap:wrap}
+  #studio:has(.facet-board) .canvas {height:auto;min-height:100%}
+  #studio:has(.facet-board) .actions {flex-wrap:wrap;justify-content:flex-start}
+}
+@media(max-width:980px) {
+  .plot.facet-board {display:flex;flex-direction:column;gap:10px}
+  .facet-overview {height:320px}
+  .facet-comparison {height:230px}
+  #studio .facet-board .inspector {border:0;border-top:1px solid var(--line);padding:.85em 0 0;gap:.65em}
+  #studio .facet-board .detail-section {gap:.55em;font-size:14px}
+}
+@media(max-width:620px){
+  #studio:has(.facet-board) .actions {width:100%;display:grid;grid-template-columns:1fr 1fr}
+}
+
+.facet-current {color:var(--ink);font-weight:600}
+@media(min-width:981px) {
+  #studio:has(.facet-board) {min-height:calc(470px + 14em)}
+  #studio .facet-board .inspector:has(.detail-section p) {gap:.25em}
+}
+@media(max-width:720px) {
+  #studio:has(.facet-board) .details-key {display:grid;grid-template-columns:1fr auto;align-items:center}
+  #studio:has(.facet-board) .details-key .key:has(.facet-current) {flex-basis:100%}
+}

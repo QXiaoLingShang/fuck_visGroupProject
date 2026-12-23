@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="obsidian">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>职位族引力弦环 · Radial Talent Constellation</title>
+  <link rel="stylesheet" href="css/constellation.css">
+  <link rel="stylesheet" href="css/lab.css">
+</head>
+<body>
+  <main class="lab-stage">
+    <header class="lab-masthead">
+      <div>
+        <h1>职位族引力弦环</h1>
+        <p lang="en">Radial Talent Constellation</p>
+      </div>
+      <div class="lab-skins" role="group" aria-label="画布皮肤">
+        <button type="button" data-skin-control="obsidian" aria-pressed="true"><span lang="en">Obsidian</span><small>暗夜天文台</small></button>
+        <button type="button" data-skin-control="alabaster" aria-pressed="false"><span lang="en">Alabaster</span><small>暖石膏美术馆</small></button>
+      </div>
+    </header>
+
+    <section class="lab-chart" aria-label="51 职位族引力弦环">
+      <svg id="constellation" aria-label="职位族按类型绕环排列。点击设为 A，Shift 加点击设为 B。"></svg>
+    </section>
+
+    <aside class="lab-comparison" aria-label="职位族焦点档案">
+      <div id="lab-profile"></div>
+    </aside>
+
+    <section class="lab-brushes" aria-label="分布刷选"></section>
+    <section class="lab-weights" aria-label="五维差异权重"></section>
+
+    <footer class="lab-notes" aria-label="图例和数据口径">
+      <span class="lab-dot-key"><i></i> 行业专属 <i></i> 跨行业</span>
+      <span>刺高与色深 · 月薪中位数</span>
+      <span>刺宽 · 累计门槛占比</span>
+      <span id="lab-scope"></span>
+    </footer>
+  </main>
+
+  <div id="tooltip" class="lab-tooltip" aria-hidden="true" hidden></div>
+
+  <script src="../vendor/d3.min.js"></script>
+  <script src="../data/data.js"></script>
+  <script src="../data/jobs-profile.js"></script>
+  <script src="../js/core.js"></script>
+  <script src="../js/analytics.js"></script>
+  <script src="js/glyph.js"></script>
+  <script src="js/constellation.js"></script>
+  <script src="js/lab.js"></script>
+</body>
+</html>

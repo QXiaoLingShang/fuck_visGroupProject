@@ -1,0 +1,11 @@
+﻿scenario,first,rank44,rank38,top10_overlap
+base,J44,1,2,10
+monthly_refit,J38,2,1,9
+campus_only,J44,1,4,9
+under_year_only,J38,4,1,9
+early_monthly,J38,2,1,9
+campus_monthly,J44,1,4,9
+degree_ge3,J38,2,1,10
+degree_ge5,J44,1,2,8
+top3,J44,1,2,9
+top5,J44,1,2,10

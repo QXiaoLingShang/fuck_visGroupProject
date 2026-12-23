@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="obsidian">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobAtlas · 职数洞见</title>
+  <link rel="icon" href="data:,">
+  <script>
+    window.addEventListener("error", function (event) {
+      const el = event.target;
+      if (el.tagName !== "SCRIPT" && el.rel !== "stylesheet") return;
+      const file = (el.src || el.href).split("/").pop();
+      document.addEventListener("DOMContentLoaded", function () {
+        const warning = document.getElementById("load-warning");
+        if (!warning.hidden) return;
+        warning.querySelector("strong").textContent = file;
+        warning.hidden = false;
+      }, {once:true});
+    }, true);
+    if (new URLSearchParams(location.hash.slice(1)).get("skin") === "alabaster") {
+      document.documentElement.dataset.skin = "alabaster";
+    }
+  </script>
+  <link rel="stylesheet" href="css/studio.css">
+  <link rel="stylesheet" href="css/details.css">
+  <link rel="stylesheet" href="css/comparison.css">
+  <link rel="stylesheet" href="css/workspace.css">
+</head>
+<body data-edition="源码工作台">
+  <div id="load-warning" role="alert" hidden>
+    无法加载 <strong></strong>，图表可能不完整。请检查本机预览服务或离线文件夹。
+    <button type="button" onclick="location.reload()">重新加载</button>
+  </div>
+  <header id="mast"></header>
+  <main id="studio" aria-label="JobAtlas 分析工作台"></main>
+  <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="notice" role="status" hidden></div>
+  <script src="vendor/d3.min.js"></script>
+  <script src="data/data.js"></script>
+  <script src="data/jobs-profile.js"></script>
+  <script src="data/pay-city.js"></script>
+  <script src="data/city-spectrum.js"></script>
+  <script src="data/quotes.js"></script>
+  <script src="data/pay-sparse.js"></script>
+  <script src="data/collection.js"></script>
+  <script src="data/overview.js"></script>
+  <script src="data/enterprise-titles.js"></script>
+  <script src="data/entry.js"></script>
+  <script src="data/explore.js"></script>
+  <script src="data/evidence.js"></script>
+  <script src="data/title-checks.js"></script>
+  <script src="data/structure.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/studio-kit.js"></script>
+  <script src="js/studio-guide.js"></script>
+  <script src="js/studio-navigation.js"></script>
+  <script src="js/studio-interaction.js"></script>
+  <script src="js/studio-market.js"></script>
+  <script src="js/studio-evidence.js"></script>
+  <script src="js/studio-jobs.js"></script>
+  <script src="js/studio-models.js"></script>
+  <script src="js/studio-signals.js"></script>
+  <script src="js/studio-title-checks.js"></script>
+  <script src="js/studio-structure.js"></script>
+  <script src="js/studio-quotes.js"></script>
+  <script src="js/studio-atlas.js"></script>
+  <script src="js/studio-details.js"></script>
+  <script src="js/studio-intersections.js"></script>
+  <script src="js/studio-facets.js"></script>
+  <script src="js/studio-comparison.js"></script>
+  <script src="js/workspace.js"></script>
+  <script src="js/studio.js"></script>
+</body>
+</html>

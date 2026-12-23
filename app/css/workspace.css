@@ -1,0 +1,293 @@
+/* 让跨专题入口可见，正文保留图形空间。 */
+.directory-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .52em;
+  font-size: .85em;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: .32em .6em;
+  border-radius: 5px;
+  color: var(--a);
+  background: color-mix(in srgb, var(--a) 10%, transparent);
+}
+.directory-trigger svg { width: 1.13em; height: 1.13em; }
+.directory-trigger:hover, .route-link:hover { background: color-mix(in srgb, var(--a) 17%, transparent); color: var(--ink); }
+#sheet:has(.directory) {
+  width: min(1030px, 95vw);
+  padding: clamp(16px, 2vw, 32px);
+  font-size: clamp(14px, 1vw, 17px);
+  background: var(--bg);
+}
+#sheet:has(.directory) > .row { margin-bottom: 14px; }
+#sheet:has(.directory) h2 { font-size: 1.72em; }
+.prompt-row {
+  display:grid;
+  grid-template-columns:2em 4.5em minmax(0,1fr) 13em minmax(0,21em);
+  gap:.8em;
+  align-items:center;
+  min-height:clamp(78px,11vh,110px);
+  padding:.7em 0;
+  border-top:1px solid var(--line);
+}
+.prompt-row>b { color:var(--dim); font:600 1.12em var(--serif); }
+.prompt-row svg { width:100%; }
+#sheet .prompt-row h3 { font:600 1.08em/1.55 var(--ui); margin:0; }
+.prompt-row:has([aria-current])>b { color:var(--a); }
+.route-links { display:flex; align-items:center; flex-wrap:wrap; gap:.28em .55em; }
+.route-links.primary { display:grid; grid-template-columns:1fr 1fr; }
+.prompt-row>.route-links:last-child { padding-left:.9em; border-left:1px solid var(--line); }
+.route-link { padding:.38em .45em; font-weight:500; color:var(--soft); white-space:nowrap; border-radius:4px; }
+.primary .route-link { font-weight:650; color:var(--blue); }
+.route-links .route-link[aria-current] { color:var(--a); background:var(--wash); }
+.route-note { align-items:center; }
+.examples summary { color:var(--a); cursor:pointer; }
+.examples[open] summary { margin-bottom:.5em; }
+/* 比较对象与切换按钮保持在同一行，主图和下方读数共享选择。 */
+#studio .compare-pair { gap:.4em; flex:none; align-items:center; padding-block:.5em; }
+.compare-pair .icon-btn { flex:none; }
+#studio .compare-pair .field { min-height:2.55em; }
+#studio .industry-tabs {
+  display:flex;
+  width:100%;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6em;
+}
+#studio .industry-tabs .tabs {gap:clamp(6px,1.35vw,28px)}
+#studio .industry-tabs button {white-space:nowrap}
+#studio .industry-tabs button .prev {width:.8em;height:.8em;vertical-align:-.03em}
+@media (max-width:390px) {
+  #studio .tabline>.tabs:has(button:nth-child(5)) {gap:0;justify-content:space-between}
+  #studio .tabline>.tabs:has(button:nth-child(5)) button {font-size:3.6vw;padding-inline:.08em;}
+}
+#studio .industry-tabs .tabs button { font-size:clamp(14px,1.22vw,22px);padding:.46em .36em; }
+.industry-tabs+.hint:empty {display:none}
+#studio .local-check {display:inline-flex;gap:.38em;align-items:center;font-size:var(--small);padding:.45em .1em;}
+.local-check svg {width:1em;height:1em}
+@media(max-width:620px){
+  #studio .industry-tabs {gap:4px;}
+  #studio .industry-tabs .tabs {flex:1;justify-content:space-between;gap:2px}
+  #studio .industry-tabs .tabs button,#studio .local-check {font-size:clamp(11px,3.25vw,15px);padding:.65em .1em;}
+  #studio .local-check {margin-left:2vw;gap:2px;}
+}
+#studio .industry-mix { display:grid; gap:.35em; }
+#studio .industry-spread { gap:clamp(6px,1.35vh,17px); }
+@media(min-width:981px) and (min-height:735px) {
+  #studio .inspector:has(.tower-detail,.industry-mix,.review-quote,.gate-table) { gap:clamp(10px,1.8vh,25px); }
+  #studio .inspector:has(.tower-detail) .distance-dims { gap:.48em; }
+  #studio .inspector:has(.industry-mix) .signal-row { padding-block:.16em; }
+}
+.industry-spread .hint { font-size:var(--small); }
+.distance-near,.neighbor-list,.neighbor-pick {display:flex;align-items:center}
+.distance-near {gap:1.25em;white-space:nowrap}
+.neighbor-list {gap:clamp(3px,1vw,20px)}
+.neighbor-pick {gap:.45em;padding:.36em;font-variant-numeric:tabular-nums;border-radius:4px}
+.neighbor-pick:not(.a,.b) b {color:var(--blue)}
+.neighbor-pick span {color:var(--soft)}
+.neighbor-pick:is(:hover,:focus-visible,.a,.b) {background:var(--wash)}
+.near-edge:is(:hover,:focus-visible) {opacity:.25}
+#studio .inspector .distance-dims {gap:clamp(7px,1.1vh,18px)}
+#studio .inspector:not(:has(.tower-detail)) .distance-dims {gap:clamp(11px,2vh,24px)}
+.weight-line,.weight-line label,.weight-share {display:grid;align-items:center;gap:.75em;font-variant-numeric:tabular-nums;}
+.weight-line {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1.25em;font-size:var(--small)}
+.weight-line.hint>span:last-child {text-align:right}
+.weight-line label {grid-template-columns:auto minmax(0,1fr) 2.35em;}
+.weight-line input {width:100%;min-width:0;accent-color:var(--a);cursor:pointer;margin:0;height:1.6em;}
+.weight-line input {appearance:none;background:transparent}
+.weight-line input::-webkit-slider-runnable-track {height:4px;border-radius:3px;background:var(--edge)}
+.weight-line input::-webkit-slider-thumb {appearance:none;border-radius:50%;width:12px;height:12px;margin-top:-4px;background:var(--soft);box-shadow:0 0 0 2px var(--panel)}
+.weight-line input:is(:hover,:focus-visible)::-webkit-slider-thumb {background:var(--a)}
+.weight-share {grid-template-columns:minmax(0,1fr) 3.75em}
+.weight-share span,.weight-line output {text-align:right}
+.weight-share div {height:.55em;background:var(--grid)}
+.weight-share i {display:block;background:var(--ice);height:100%}
+.distance-dims .link:disabled {color:var(--dim);cursor:default}
+@media(max-width:420px) {.weight-line,.weight-line label,.weight-share {gap:.48em}}
+#studio .inspector:has(.tower-detail) .tower-body {gap:.36em}
+#studio .profile-next {padding:.6em 0;gap:1em}
+@media(max-width:1180px) {
+  .neighbor-pick {flex-direction:column;gap:0}
+  .neighbor-list {gap:.4vw}
+  .distance-near {gap:.5em}
+}
+@media(max-width:520px) {
+  .foot:has(.distance-near) {flex-wrap:wrap}
+  .foot:has(.distance-near)>div {flex:1}
+  .distance-near {display:grid;gap:.1em}
+  .neighbor-list {justify-content:space-between}
+  .neighbor-pick {padding-inline:.12em}
+  .slot {min-height:2.45em}
+}
+.pattern-name { display:grid; gap:.44em; }
+.pattern-name small { color:var(--soft); font-size:.92em; }
+.inspector:has(.pattern-name) .duo { grid-template-columns:6.5em 1fr 3.8em; }
+.inspector:has(.pattern-name) .duos { max-height:58vh; }
+@media (max-width:970px) {
+  .prompt-row { grid-template-columns:2em 4em 1fr 13em; gap:.2em .6em; }
+  .prompt-row>b,.prompt-row svg { grid-row:1/3; }
+  .prompt-row>.route-links:last-child { grid-column:3/5; padding:0; border:none; margin-left:-.45em; }
+}
+@media (max-width:650px) {
+  .prompt-row { grid-template-columns:1.7em minmax(0,1fr); }
+  .prompt-row svg { display:none; }
+  .prompt-row .route-links,.prompt-row>.route-links:last-child { display:flex; grid-column:2; gap:0 .15em; margin-left:-.45em; }
+  .prompt-row>b { align-self:start; grid-row:1/4; }
+  .prompt-row .route-link { padding:.52em .42em; }
+}
+.plot .hist rect.linked-bin {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  fill: var(--ink);
+  fill-opacity: .1;
+}
+.plot .salary-column { stroke-width: 1.35; }
+.encoding[data-locked]:not([data-locked=""]) .key[aria-pressed=true] {
+  color:var(--ink);
+  text-decoration:underline; text-decoration-color:var(--a); text-underline-offset:.26em;
+}
+.plot .atlas-row:focus-visible .hit, .plot .atlas-row:hover .hit {
+  stroke:var(--soft); stroke-opacity:.65; stroke-width:1;
+}
+.pager .locate {
+  display:flex; align-items:center; gap:.24em; padding:.22em .44em;
+  border:1px solid currentColor; border-radius:4px; font-weight:650;
+}
+.pager .locate svg { width:1em; height:1em; }
+.pager .locate.back { flex-direction:row-reverse; }
+.pager .locate.back svg { transform:rotate(180deg); }
+.pager .locate:hover { background:var(--wash); }
+.foot:has(.locate) { flex-wrap:wrap; }
+.foot:has(.locate) .pager { margin-left:auto; }
+.route-note {
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:.35em;
+  border-top:1px solid var(--line); color:var(--soft); padding-top:1em; font-size:.88em;
+}
+#mast .nav button:hover, .tabs button:hover { color:var(--a); }
+#studio .field:focus-within, #studio .field:hover { border-color:var(--a); }
+#studio .heading h1:focus { outline:none; }
+#studio .heading h1:focus-visible { text-decoration:underline solid var(--a) 2px; text-underline-offset:.15em; }
+@media (min-width:981px) and (max-width:1040px), (max-width:460px) {
+  .directory-trigger span { display:none; }
+  .directory-trigger { padding:.36em; }
+}
+@media (min-width:1041px) and (max-width:1190px) {
+  #mast .utilities { gap:4px; }
+}
+@media (max-width:780px) {
+  #sheet:has(.directory) > .row {
+    position:sticky; top:-16px; background:var(--bg); z-index:1; padding:12px 0; margin:0;
+  }
+}
+@media (max-width:390px) {
+  #mast .brand svg { width:1.55em; }
+  #mast .brand { font-size:18px; }
+  #mast { gap:4px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .route-link, .directory-trigger { transition:color .12s, background-color .12s; }
+  .plot :is(.scatter-dot,.hist rect,.ring-title,.atlas-row .hit),
+  .plot[data-view="ring"] g[data-id], .plot[data-view="pattern"] [data-type] {
+    transition: opacity .12s, stroke-opacity .12s;
+  }
+}
+
+#studio .compare-pair { position:relative; }
+#studio .encoding .front-list { gap:0; }
+#studio .encoding .frontier { padding:.35em .48em; border-radius:3px; }
+#studio .encoding .frontier:hover { text-decoration:underline; }
+#studio .distance-dims .hint { font-size:var(--small); }
+
+/* 方阵与近邻共用一组权重，近邻紧接在贡献分解下。 */
+@media(min-width:981px) {
+  #studio:has(.plot[data-view="matrix"]) {grid-template-columns:minmax(0,1fr) clamp(345px,29vw,520px)}
+  #studio>.inspector:has(.distance-near) {gap:clamp(9px,1.65vh,22px)}
+  #studio .inspector:has(.distance-near) .distance-dims {gap:clamp(8px,1.55vh,20px)}
+}
+.inspector .distance-near,.inspector .neighbor-list {align-items:stretch;flex-direction:column;gap:.25em}
+.inspector .distance-near {border-top:1px solid var(--line);padding-top:.78em;font-size:var(--small)}
+.inspector .neighbor-pick {display:grid;grid-template-columns:3em 1fr 4em;text-align:left;gap:1em;padding:.38em .25em}
+.inspector .neighbor-pick span:last-child {text-align:right}
+.neighbor-pick .neighbor-name {overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1150px) {
+  #studio .canvas:is(:has(.distance-near),:has(.plot[data-view="matrix"])) .heading>div:first-child {
+    display:flex;align-items:baseline;gap:1em;
+  }
+}
+@media(max-width:980px) {
+  #studio>.inspector:has(.distance-dims,.industry-mix,.facet-cities) {min-height:0!important}
+}
+
+/* 点击编码选目标，紧邻的箭头保留原生下拉查找。 */
+#studio .assign {display:inline-flex;gap:.36em;flex:none;white-space:nowrap}
+.assign .pick-key {display:inline-flex;align-items:stretch;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 48%,transparent)}
+.assign .slot {border:0;border-radius:4px 0 0 4px;padding:.3em .55em;min-height:2.25em}
+.assign .slot strong {font-size:.92em}
+.pick-list {position:relative;display:grid;place-items:center;width:2em;cursor:pointer;border-left:1px solid color-mix(in srgb,currentColor 34%,transparent)}
+.pick-list select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pick-list .icon {height:1em;width:1em}
+.pick-list:hover,.assign .slot:not([aria-pressed=true]):hover {background:var(--wash)}
+.pick-list:focus-within {outline:2px solid var(--ink);outline-offset:1px}
+.assign .icon-btn {width:2.15em;height:2.25em;color:var(--soft)}
+.assign .icon-btn:hover {color:var(--ink);background:var(--wash)}
+.assign .icon-btn .icon {width:1.2em;height:1.2em}
+#studio .chart-guide:has(.assign) {flex-wrap:wrap;row-gap:.35em}
+#studio .chart-guide:has(.assign) .encoding {flex:1}
+#studio .inspector:has(.study-block,.pattern-name,.industry-mix,.tower-detail)>.section:first-child,
+#studio .inspector>.study-block:first-child {border-top:0}
+@media(max-width:750px) {
+  #studio .chart-guide:has(.assign) .assign {order:-2}
+  #studio .chart-guide:has(.assign) .encoding {display:contents}
+  #studio .chart-guide:has(.assign) {display:flex;justify-content:flex-start;gap:.3em .65em}
+  #studio .chart-guide:has(.assign) > :last-child {order:-1;margin-left:auto}
+  #studio .assign .slot {min-height:2.7em}
+  .pick-list {width:2.35em}
+  .assign .icon-btn {width:2.45em;height:2.7em}
+}
+
+.tip-pick {margin-top:.55em;padding-top:.42em;border-top:1px solid var(--line);color:var(--soft);font-size:.9em}
+.assign .pick-alias {display:none}
+@media(min-width:1000px){
+  #studio:has(.offer-detail,.entry-detail,.spec-detail) .assign .pick-alias {display:inline;font-weight:500}
+  #studio:has(.offer-detail,.entry-detail,.spec-detail) .assign {font-size:1.12em}
+  #studio:has(.plot[data-view="matrix"]) .foot {padding-top:0}
+}
+@media(min-width:981px) and (min-height:710px){
+  #studio>.inspector:has(.tower-detail) .distance-dims {gap:1.5vh}
+  #studio>.inspector:has(.tower-detail) .tower-body {gap:1.05vh}
+  #studio>.inspector:has(.tower-detail) .tower-line {font-size:clamp(12px,1vw,16px)}
+}
+
+/* 采集块占比与条码逐行对齐。分段总数只占下方一行。 */
+#studio:has(.segment-counts) {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+#studio:has(.segment-counts) .canvas {padding-right:var(--pad)}
+#studio>.inspector:has(.segment-counts) {min-height:0!important;padding:.7em var(--pad);border:0;border-top:1px solid var(--line)}
+.segment-counts,.segment-total {display:flex;align-items:center;gap:1.3em;flex-wrap:wrap;font-size:clamp(12px,1vw,17px)}
+.segment-total {border-left:1px solid var(--line);padding-left:1.3em;font-variant-numeric:tabular-nums}
+.segment-counts .jump {width:auto;margin-left:auto;padding-inline:1em}
+.block-share.clickable:is(:focus-visible,:hover) rect {fill:var(--wash);stroke:var(--edge)}
+@media(max-width:1130px) {
+  .segment-counts,.segment-total {gap:.7em}
+  .segment-total {padding-left:.7em}
+}
+@media(max-width:860px){
+  .segment-counts {display:grid;gap:.55em}
+  .segment-total {display:grid;grid-template-columns:3em 1fr 1fr;border:0;padding:0}
+  .segment-counts .jump {margin:0}
+}
+/* 让稀疏的读数栏随内容收窄，保留控件和分布需要的行宽。 */
+@media(min-width:1100px) {
+  #studio:has(.plot:is([data-view="lq"],[data-view="nation"],[data-view="industry"]),.offer-bar,.gate-table,.share-meter) {
+    grid-template-columns:minmax(0,1fr) clamp(354px,28.5vw,510px)
+  }
+  #studio>.inspector:has(.offer-bar,.industry-mix,.share-meter,.gate-table),
+  #studio:has(.plot[data-view="lq"])>.inspector {gap:clamp(13px,2.35vh,26px)}
+  #studio>.inspector:has(.offer-bar,.industry-mix) :is(.section,.stack),
+  #studio:has(.plot[data-view="lq"])>.inspector .stack {gap:clamp(9px,1.68vh,18px)}
+  #studio>.inspector:has(.gate-table) .gate-table {gap:.7em}
+  #studio>.inspector:has(.offer-bar) .offer-track {height:.95em}
+}
+@media(max-width:980px) {
+  #studio>.inspector:has(.offer-bar,.share-meter,.gate-table,.detail-section,.industry-mix,.distance-dims),
+  #studio:has(.plot:is([data-view="nation"],[data-view="lq"]))>.inspector {min-height:0!important}
+}
