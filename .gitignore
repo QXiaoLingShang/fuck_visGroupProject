@@ -8,9 +8,15 @@ venv/
 .env
 .env.*
 !.env.example
+tmp/
+/debug.log
+/output/playwright/
+/.playwright-cli/
+.pytest_cache/
 
-# 生成产物（Word 文档文件名含姓名学号，一律不入库）
+# 生成产物与正式提交件（文件名和内容含姓名学号，一律不入库）
 build/
+deliverables/
 /*.docx
 /*.pdf
 

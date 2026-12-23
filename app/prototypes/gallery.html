@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobAtlas · 图形实验室</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/gallery.css">
+</head>
+<body>
+  <header><div class="wrap">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-width="4" d="M3 13v12M11 5v16M19 10v17M27 3v13"/></svg>JobAtlas <span>图形实验室</span></div>
+    <div class="lab-links"><a id="trial" href="../index.html#scene=check&amp;test=6">多条件筛查　↗</a>
+      <a id="back" href="../index.html">在工作台查看 A / B　↗</a></div>
+  </div></header>
+  <main class="wrap">
+    <nav aria-label="图形实验"></nav>
+    <section class="pair" aria-label="比较职位族"></section>
+    <article>
+      <div class="lead">
+        <div><h1></h1><p id="instruction"></p></div>
+        <div id="actions"></div>
+      </div>
+      <div class="scroll"><div id="chart"></div></div>
+      <div id="reading" aria-live="polite"></div>
+    </article>
+    <footer><strong>核心城市 · B / C</strong><p id="notes"></p></footer>
+  </main>
+  <script src="../vendor/d3.min.js"></script>
+  <script src="../data/data.js"></script>
+  <script src="../data/evidence.js"></script>
+  <script src="../data/pay-city.js"></script>
+  <script src="../data/explore.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>

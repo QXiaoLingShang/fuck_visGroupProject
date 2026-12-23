@@ -1,0 +1,112 @@
+/* 引力弦环和画布嵌入控件。 */
+#constellation { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; }
+.lab-ring, .lab-ring-guide, .lab-sector-arc, .lab-sector-notch, .lab-association-arc {
+  fill: none;
+  pointer-events: none;
+}
+.lab-ring { stroke: var(--arc-line); stroke-width: .8; }
+.lab-ring-guide { stroke: var(--star-line); stroke-width: .65; stroke-dasharray: 1.5 4; }
+.lab-sector-arc, .lab-sector-notch { stroke: var(--arc-line); stroke-width: .7; }
+.lab-sector-title { fill: var(--muted); font: 11px var(--serif); letter-spacing: .04em; }
+.lab-chord-base { fill: none; stroke: var(--thread); stroke-width: .7; pointer-events: none; }
+.lab-focused-chord { fill: none; stroke-width: 1.8; pointer-events: none; }
+.lab-chord-a { stroke: var(--focus-a); }
+.lab-chord-b { stroke: var(--focus-b); }
+:root[data-skin="obsidian"] .lab-focused-chord { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--focus-a) 65%, transparent)); }
+:root[data-skin="obsidian"] .lab-chord-b { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--focus-b) 40%, transparent)); }
+.lab-pair-link { fill: none; stroke: var(--focus-b); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .8; }
+.lab-distance, .lab-family-label {
+  pointer-events: none;
+  stroke: var(--bg-surface);
+  stroke-width: 3px;
+  paint-order: stroke fill;
+}
+.lab-distance { fill: var(--focus-a); font: 650 11px var(--mono); }
+.lab-distance.is-b { fill: var(--focus-b); }
+.lab-family { --spike-ink: var(--spike-salary-ink); cursor: pointer; transition: opacity 160ms ease; }
+.lab-family-hit { fill: transparent; pointer-events: all; }
+.lab-family-label { fill: var(--text-primary); font: 10px var(--mono); opacity: .45; }
+.lab-family-anchor { fill: var(--bg-surface); stroke: var(--muted); stroke-width: 1; }
+.lab-family:focus { outline: none; }
+.lab-family.is-unrelated { opacity: .14; }
+.lab-family.is-filtered { opacity: .08; pointer-events: none; }
+.lab-family.is-filtered .lab-family-hit { pointer-events: none; }
+.lab-family:is(.is-anchor-a, .is-neighbor-a, .is-anchor-b, .is-neighbor-b, :focus-visible) { --node-accent: var(--focus-a); }
+.lab-family:is(.is-anchor-b, .is-neighbor-b):not(.is-anchor-a) { --node-accent: var(--focus-b); }
+.lab-family:is(.is-neighbor-a, .is-neighbor-b) {
+  --spike-ink: color-mix(in srgb, var(--node-accent) 52%, var(--spike-salary-ink));
+}
+.lab-family:is(.is-anchor-a, .is-anchor-b) { --spike-ink: var(--node-accent); }
+.lab-family:is(.is-anchor-a, .is-anchor-b, .is-neighbor-a, .is-neighbor-b, :focus-visible) .lab-family-anchor {
+  stroke: var(--node-accent);
+  fill: var(--node-accent);
+}
+.lab-family:is(.is-anchor-a, .is-anchor-b, .is-neighbor-a, .is-neighbor-b, :focus-visible) .lab-family-label {
+  fill: var(--node-accent);
+  font-weight: 700;
+}
+.lab-family:is(.is-anchor-a, .is-anchor-b) .lab-family-anchor { stroke-width: 1.7; }
+:root[data-skin="obsidian"] .lab-family:is(.is-anchor-a, .is-anchor-b) .lab-family-anchor {
+  filter: drop-shadow(0 0 4px var(--node-accent));
+}
+.lab-spike { pointer-events: none; opacity: .35; transition: opacity 160ms ease; }
+.lab-family.is-unrelated .lab-spike, .lab-family.is-unrelated .lab-family-label { opacity: 1; }
+.lab-family:is(.is-neighbor-a, .is-neighbor-b) :is(.lab-spike, .lab-family-label) { opacity: .78; }
+.lab-family:is(.is-anchor-a, .is-anchor-b, :focus-visible) :is(.lab-spike, .lab-family-label) { opacity: 1; }
+.lab-pair-badge rect { fill: var(--bg-canvas); fill-opacity: .85; }
+.lab-pair-badge text { fill: var(--text-primary); font: 650 11px var(--mono); }
+.lab-pair-badge:focus-visible rect { stroke: var(--focus-b); stroke-width: .8; }
+.lab-family:is(.is-anchor-a, .is-anchor-b) .lab-spike-level {
+  stroke: var(--spike-ink); stroke-width: .75;
+}
+.lab-spike-spine { stroke-width: .65; opacity: .8; }
+.lab-spike-level { fill-opacity: .9; }
+.lab-family:is(.is-anchor-a, .is-anchor-b) .lab-spike-level { fill-opacity: 1; }
+.lab-family:is(.is-anchor-a, .is-anchor-b) .lab-spike-spine { stroke-width: 1.25; opacity: .95; }
+:root[data-skin="obsidian"] .lab-family:is(.is-anchor-a, .is-anchor-b) .lab-spike {
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--node-accent) 67%, transparent));
+}
+.lab-sector-title, .lab-association, .lab-distance-layer { pointer-events: none; }
+.lab-association { --association-ink: var(--focus-a); }
+.lab-association.is-b { --association-ink: var(--focus-b); }
+.lab-association-arc { stroke: var(--association-ink); stroke-width: .6; stroke-opacity: .44; }
+.lab-association text {
+  fill: var(--association-ink);
+  stroke: var(--bg-surface);
+  stroke-width: 3;
+  paint-order: stroke fill;
+  font: 10px var(--mono);
+  letter-spacing: .024em;
+}
+
+.lab-brush-status { display: flex; justify-content: space-between; align-items: center; min-height: 18px; color: var(--focus-a); font: 10px var(--mono); }
+.lab-brush-status button { color: var(--muted); font: 10px "Microsoft YaHei", sans-serif; }
+.lab-brush-status button:hover { color: var(--text-primary); }
+.lab-distribution + .lab-distribution { margin-top: 12px; }
+.lab-dist-title { display: flex; justify-content: space-between; gap: 5px; align-items: center; color: var(--text-primary); font-size: 11px; }
+.lab-dist-title output { color: var(--muted); font: 10px var(--mono); }
+.lab-distribution svg { display: block; width: 220px; height: 44px; overflow: visible; }
+.lab-density-base { fill: var(--arc-line); fill-opacity: .15; }
+.lab-density-current { fill: var(--focus-a); fill-opacity: .15; }
+.lab-density-stroke { fill: none; stroke: var(--focus-a); stroke-width: .95; opacity: .85; }
+.lab-brush-axis { color: var(--soft); font: 9px var(--mono); }
+.lab-brush-axis .domain, .lab-brush-axis .tick line { stroke: var(--arc-line); stroke-width: .65; }
+.lab-brush .selection { fill: var(--focus-a); fill-opacity: .14; stroke: var(--focus-a); stroke-width: .7; }
+.lab-brush .handle { fill: var(--focus-a); fill-opacity: .57; }
+.lab-brush-host:focus-visible { outline: 1px solid var(--focus-a); outline-offset: 3px; }
+
+.lab-weights { position: absolute; right: var(--gutter); bottom: 43px; width: 224px; text-align: center; z-index: 2; }
+.lab-weights h2 { color: var(--text-primary); font: 600 14px var(--serif); letter-spacing: .04em; }
+.lab-weights p { color: var(--soft); font-size: 10px; }
+.weight-pentagon { display: block; width: 224px; height: 166px; overflow: visible; }
+.lab-weight-track, .lab-spoke { stroke: var(--dial); stroke-width: .8; fill: none; }
+.lab-weight-polygon { fill: var(--focus-a); fill-opacity: .09; stroke: var(--focus-a); stroke-opacity: .8; stroke-width: 1; }
+.lab-weight-vertex { fill: var(--bg-surface); stroke: var(--focus-a); stroke-width: .9; }
+.lab-weight-text { fill: var(--muted); font: 11px "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+.lab-weight-number { fill: var(--focus-a); font: 10px var(--mono); }
+.lab-weight-hit { fill: transparent; cursor: grab; }
+.lab-weight-hit:active { cursor: grabbing; }
+.lab-puck { fill: var(--bg-surface); stroke: var(--focus-a); stroke-width: 2; pointer-events: none; }
+.lab-puck-center { fill: var(--focus-a); pointer-events: none; }
+:root[data-skin="obsidian"] .lab-puck { filter: drop-shadow(0 0 4px var(--focus-a)); }
+.lab-weights g:focus-visible { outline: 1px solid var(--focus-a); outline-offset: 3px; }

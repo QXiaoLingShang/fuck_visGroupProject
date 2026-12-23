@@ -1,0 +1,7 @@
+﻿scope,fields,n44,n38,weight,cover44,cover38,usable_share,gap,lo,hi
+all,edu_level+exp_level,1718,3344,1043,0.87427241,0.89174641,1,2.0228575,1.1342305,3.0355666
+all,edu_level+exp_level+city,1718,3344,562,0.44703143,0.23833732,1,2.7949322,1.5259139,3.92225
+all,edu_level+exp_level+city+company_type,1718,3344,22,0.01338766,0.0065789474,0.17,,,
+shared_segment,edu_level+exp_level,1718,1511,773,0.76309662,0.90006618,1,1.6815363,0.82334671,2.6437124
+shared_segment,edu_level+exp_level+city,1718,1511,426,0.39639115,0.33818663,1,2.8698936,1.4794797,3.9788504
+shared_segment,edu_level+exp_level+city+company_type,1718,1511,0,0,0,0.008,,,

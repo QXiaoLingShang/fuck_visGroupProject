@@ -1,95 +1,140 @@
 # 职数洞见 · 多变量招聘数据可视分析
 
-数据可视化课程小组作业 1（第一阶段：数据下载 → 数据理解 → 数据过滤 → 数据处理）。
-选题来自 **ChinaVis 2024 数据可视化竞赛 赛道 1-Ⅱ「职数洞见」多变量招聘数据可视分析挑战赛**。
+数据可视化课程的小组项目（5 人），选题为 **ChinaVis 2024 数据可视化竞赛 赛道 1-Ⅱ「职数洞见」多变量招聘数据可视分析挑战赛**：用 43 万条脱敏招聘记录回答职位差异度、职位画像、薪酬模式、地域画像、行业动态与新兴职位五个问题。
 
-仓库内容 = 可复现的分析脚本 + 图表 + 图表所用数据表 + 小节稿，以及一个把小节稿汇总成 Word 作业文档的构建脚本。
+## JobAtlas 可视分析系统
 
----
+用桌面浏览器打开 [app/index.html](app/index.html) 即可离线使用。开发时在项目根目录运行 `uv run --locked python tools/preview_app.py`，访问 `http://127.0.0.1:8852/`。本机服务只提供 `app/`，刷新即重新读取文件。
 
-## 目录结构
+[视图与操作](docs/design.md) · [企业侧筛查](docs/q5-signals.md) · [具体职位复核](docs/q5-emergence.md) · [行业重叠与企业内部报价](docs/q5-structure.md) · [结果复核](docs/validation.md) · [答卷正文](reports/final/answer.md) · [协作规范](docs/conventions.md)
 
-```
-.
-├── .env.example              # 组信息模板（复制为 .env 后填写真实姓名学号）
-├── requirements.txt          # Python 依赖
-├── src/                      # 分析脚本（公共模块 common.py 统一取数与图表风格）
-│   ├── common.py             # 数据加载、薪酬折算、质量标记、全组图表样式
-│   ├── config.py             # 从 .env 读取组信息（个人信息不入库）
-│   ├── check_sensitive.py    # 提交前敏感信息自检
-│   ├── build_report.py       # 汇总 output/sections/*.md → Word 文档（输出到 build/）
-│   ├── A*.py B*.py C*.py D*.py E*.py
-│   └── enrich.py D2_lib.py
-├── data/
-│   ├── raw/                  # 挑战赛原始数据（脱敏虚拟编码）
-│   ├── processed/            # 脚本生成的中间结果表
-│   ├── reference/            # 外部对照资料（平台公开筛选项快照）
-│   └── cache/                # 可重建缓存（不入库）
-├── output/
-│   ├── figs/                 # 全部图表（脚本生成）
-│   └── sections/             # 各成员的小节稿（Markdown，构建文档的输入）
-├── docs/
-│   ├── 第一阶段要求.txt        # 课程作业要求
-│   ├── 我们小组情况与选题.txt
-│   ├── template/             # 作业文档模板（占位版）
-│   └── internal/             # 内部协作说明（已脱敏，见其 README）
-└── build/                    # 生成的 Word 作业文档（不入库，见下）
-```
+从顶栏「视图导航」按五问直接选图，每行左侧为主要证据，右侧为可继续核查的视图。工作台可直接打开[多族组合](app/index.html#scene=jobs&jview=sets)、[城市分面](app/index.html#scene=city&cityView=facets&city=F047&city2=P949&cseg=S2&fam=J44)、[多条件筛查](app/index.html#scene=check&test=6)和[报价口径对照](app/index.html#scene=check&test=7&spec=no_industry)。[图形实验室](app/prototypes/gallery.html)保留独立的图形示例，组内选型依据见[选型笔记](docs/visual-references.md)。
 
-## 环境准备
+## 开发与验证
+
+使用 uv 管理 Python 3.11 和依赖。首次在项目根目录执行以下命令。表和浏览器数据放在项目目录中，单纯查看系统无需安装依赖。
 
 ```bash
-pip install -r requirements.txt
+uv sync --locked
+uv run --locked python -m unittest discover -s tests -p test_boundaries.py -v
 ```
 
-原始数据 `data/raw/JobWanted.xlsx` 首次读取后会缓存为 `data/cache/*.pkl`（约 160MB，可随时删除重建）。
-
-## 配置组信息（个人信息不进版本库）
-
-文档署名的姓名、学号属于个人信息，本仓库**不保存**，只保存占位模板：
+要从原表完整复算，依次执行以下命令。只改前端时直接做[浏览器检查](docs/validation.md#浏览器检查)。
 
 ```bash
-cp .env.example .env    # Windows: copy .env.example .env
-# 然后编辑 .env，填写 GROUP_NO / PROJECT_NAME / MEMBER_X_NAME / MEMBER_X_ID / MEMBER_X_LEADER
+uv run --locked python analysis/run_all.py
+uv run --locked python tools/export_app.py
+uv run --locked python tools/check_match.py
+uv run --locked python -m unittest discover -s tests -v
+uv run --locked python tools/check_sensitive.py
 ```
 
-- `.env` 已被 `.gitignore` 忽略，不会被提交或公开。
-- 没有 `.env` 时脚本仍能跑通，但文档署名为占位符（脚本会打印警告），不能作为正式提交稿。
-- 读取优先级：真实环境变量 > `.env` > 内置占位值，因此 CI 里也可以用环境变量注入。
+[验证指南](docs/validation.md) 说明了每步输入、输出与排错方法。依赖变更使用 `uv add` 或 `uv remove`，同步检查 `pyproject.toml` 和 `uv.lock`。不要在系统 Python 中逐个安装依赖。
 
-## 生成作业文档
+### 预览与交付
+
+开发时打开 `app/index.html`，改完后刷新页面。顶栏「视图导航」可直达各专题，下方标明源码或单文件。单文件是生成时的快照，改源码不会自动更新它。只更新及核对工作台预览时运行
 
 ```bash
-python src/build_report.py
+uv run --locked python tools/build_answer.py --app-only
+uv run --locked python tools/build_answer.py --check-preview
 ```
 
-- 输入：`output/sections/*.md`（小节稿）与 `output/figs/*.png`（图表）
-- 输出：`build/第X组-作业1-<项目名>-<组长姓名(学号)>-....docx`（严格按课程命名规则）
-- `build/` 已被忽略：文档内含姓名学号，请从本地 `build/` 取件提交，不要入库。
-- 可用环境变量 `BUILD_DIR` 指定其它输出目录。
-
-## 提交前自检
+重新打开 `build/preview/JobAtlas.html` 即可检查离线效果。需要同时生成答卷预览时运行
 
 ```bash
-python src/check_sensitive.py
+uv run --locked python tools/build_answer_figs.py
+uv run --locked python tools/build_answer.py --preview
 ```
 
-扫描「已跟踪 + 未忽略的新文件」，检查：个人信息（`.env` 中的真实姓名学号、学号样式数字）、本机绝对路径、常见凭据/私钥、以及不该入库的路径（`.env`、`build/`、根目录 `.docx`）。有任何 ERROR 时退出码非零；`--strict` 让 WARN 也失败。
+每题使用一张工作台截图和一张统计图。上面的命令沿用已保存的截图。若改动了工作台视图，先按[答卷图表复核](docs/validation.md#答卷图表复核)更新截图。
 
-## 分析脚本一览
+预览件生成在 `build/preview/`。省略 `--preview` 会写入并覆盖 `deliverables/final/` 中的答卷和单文件系统，先确认本机组员配置及需要保留的表头内容。代表图独立维护。
 
-| 阶段 | 脚本 |
+## 从哪里看起
+
+| 想知道 | 看 |
 | --- | --- |
-| 数据下载 | `A_download_overview.py` |
-| 数据理解 | `A2_understand.py`、`A2q5_emerging.py`、`A2q5_industry.py`、`C_understand.py`、`C2_understand.py`、`D_understand.py`、`D2_understand.py`、`B_salary.py` |
-| 数据过滤 | `E_quality_filter.py`、`E_job_features.py` |
-| 数据处理 | `B2_salary_model.py`、`C2_family.py`、`E2_job_distance.py`、`E2_quality_scope.py`、`D2_core.py`、`D2_nation.py` |
-| 文档构建 | `build_report.py` |
+| 数据是什么、已经得出了哪些结论 | [docs/findings.md](docs/findings.md) |
+| 接下来要做什么、最终交什么 | [docs/roadmap.md](docs/roadmap.md)、[docs/requirements/](docs/requirements/) |
+| 写文档、画图、写分析代码的约定 | [docs/conventions.md](docs/conventions.md) |
+| 有哪些现成的结果表 | [data/processed/README.md](data/processed/README.md) |
+| 第一阶段文档的正文 | `reports/stage1/sections/` |
 
-所有脚本都通过 `from common import *` 取数与取样式，保证口径一致；脚本可重复运行。
+## 目录
+
+```
+app/                 正式入口、前端源码、导出数据、字体及独立实验原型
+analysis/            分析管线，00~27 按编号顺序运行
+  common.py            取数、薪酬折算、过滤规则、图表样式
+  enrich.py            假设 H1~H3、采集批次、职位族；load_enriched() 是行级数据的入口
+  city_lib.py          城市分析的公共函数
+  run_all.py           一键重跑
+data/
+  raw/                 竞赛原始数据与说明文档
+  reference/           招聘平台公开筛选项快照（理解脱敏编码的外部对照）
+  processed/           分析结果表（见其中的 README）
+  cache/               可重建的缓存与运行日志（不入库）
+reports/stage1/      第一阶段文档的文稿（sections/）与配图（figs/）
+reports/final/       最终答卷文稿与配图
+tools/               构建、检查与补充导出入口，exports/ 按主题拆分
+tests/               边界、真实数据和浏览器回归
+docs/                成果摘要、路线图、约定、课程与竞赛要求、参考作品截图
+build/               本地预览、核对基线和历史归档（不入库）
+deliverables/        正式提交件，含姓名学号（不入库）
+```
+
+## 分析步骤
+
+按编号执行。已有前置结果时可用 `uv run --locked python analysis/run_all.py 10 13` 单跑指定步骤。日志在 `data/cache/logs/`，只运行指定步骤不会自动更新下游导出。
+
+| 步骤 | 内容 | 对应文档章节 |
+| --- | --- | --- |
+| 00 | 从 xlsx 构建分析数据集，恢复职位族 | — |
+| 01 | 下载文件清单与字段概览 | 1、2.1 |
+| 02 | 采集结构（批次、城市块、查询段） | 2.2、2.6 |
+| 03 | 经验 / 学历编码的语义（假设 H1） | 2.3 |
+| 04 | 城市分组（假设 H2） | 2.4 |
+| 05 | 薪酬写法与标准化 | 2.5、4.1 |
+| 06、07 | 质量规则与分析口径 | 3 |
+| 08 | 问题 2：职位族与职位画像 | 4.2 |
+| 09 | 问题 1：职位差异度 | 4.3 |
+| 10 | 问题 3：薪酬模式 | 4.4 |
+| 11、12 | 问题 4：地域画像（核心城市、全国） | 4.5 |
+| 13、14 | 问题 5：行业动态与新兴职位 | 4.6 |
+| 15 | 导出可视分析系统的基础数据 | — |
+| 16 | 早期经验与计酬方式的交叉分析、排名敏感性 | — |
+| 17 | 企业共招置换对照、联合探索数据 | — |
+| 18 | 查询段、职位族重建敏感性及整城留出 | [稳健性分析](docs/robustness.md) |
+| 19 | 学历与经验编码、城市分组、指标替换 | 同上 |
+| 20 | 薪酬模型对比、企业分折与整簇重抽、逐城剔除 | 同上 |
+| 21 | 未归族记录、按构成加权、缺失归属边界 | [选择偏差与查询段](docs/selection.md) |
+| 22 | 稀有编码跨城复现与跨批次验证 | 同上 |
+| 23 | 同城同段的共同样本、共招、距离及薪酬比较 | 同上 |
+| 24 | 第五问企业报价、覆盖、人才门槛与口径敏感性 | [企业侧筛查](docs/q5-signals.md) |
+| 25 | 第五问具体职位的跨行业复现、企业等量比较与同族对照 | [能否识别新兴职位](docs/q5-emergence.md) |
+| 26 | 行业间招聘重叠、同码复现和职位专业化 | [行业结构与企业内部报价](docs/q5-structure.md) |
+| 27 | 职位编码和职位族的企业内外报价对照 | 同上 |
+
+## 组信息与第一阶段文档
+
+姓名、学号属于个人信息，只存在本机的 `.env` 里，不入库：
+
+```powershell
+Copy-Item .env.example .env   # 仅首次配置，已有 .env 时跳过
+uv run --locked python tools/build_stage1_report.py        # 生成 build/ 下的 Word 文档
+```
+
+小节稿与 2026-11-24 的提交稿正文一致，用它构建出的文档在文字、表格和配图上与提交稿相同。没有 `.env` 时也能构建，署名为占位符。
+
+## 提交 git 之前
+
+```bash
+uv run --locked python tools/check_sensitive.py
+```
+
+检查将要入库的文件里有没有真实姓名学号、本机绝对路径和密钥，以及不该入库的文件。本仓库是公开的。
 
 ## 数据说明
 
-- 数据为挑战赛提供的脱敏数据（430,664 行 × 7 列，全部为字符串）：职位名称、行政区划、薪酬、经验要求、学历要求、企业、行业类别均以哈希/虚拟编码给出，真实含义未知，文档中的“经验/学历等级顺序”“职位族编号”等均为**基于数据的推断或我们的命名**，不代表官方含义。
-- `data/raw/JobWanted.xlsx`（约 21MB）与 `data/processed/C_job_profile.csv`（约 12.5MB）体积较大但属于复现必需，故保留在仓库中。
-- `data/reference/platform_taxonomy.json` 为某招聘平台网页端公开筛选项快照，仅作理解脱敏编码的外部对照，不含任何个人数据。
+数据为竞赛提供的脱敏数据：职位、城市、经验、学历、企业、行业都是虚拟编码，真实含义未知。文档里的学历 / 经验语义、城市分组、职位族及各种类型名称都是基于数据的推断或小组的命名，不代表官方含义。

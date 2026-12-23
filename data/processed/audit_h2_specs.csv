@@ -1,0 +1,10 @@
+﻿spec,top,overlap,largest_after,boundary_gap,split_tied
+original_all_batches,F047 K115 P949 B170,4,4,1.607061,False
+bc_mean,F047 K115 P949 B170,4,4,1.5914236,False
+family_mean,F047 K115 P949 B170,4,4,1.5438867,False
+monthly_mean,F047 K115 P949 B170,4,4,1.5814982,False
+monthly_median,F047 K115 P949 B170,4,4,1,False
+monthly_logmean,K115 F047 P949 B170,4,4,0.13395678,False
+monthly_firm_equal,K115 F047 P949 B170,4,4,1.2767398,False
+degree_share,F047 K115 B170 P949,4,2,0.01553007,False
+adjusted_city_log_effect,K115 F047 P949 B170,4,4,0.086000285,False
