@@ -205,9 +205,10 @@
     draw(g, w, H);
   }
   const stage = document.querySelector("#studio");
-  function screen({ title, subtitle, tools = [], filters, views, legend, guide, guideExtra, pointPick, draw, comparison, side, foot, more }) {
+  function screen({ title, subtitle, tools = [], filters, views, legend, guide, guideExtra, pointPick, draw, side, foot, more, rails }) {
     Studio.closeTerm();
     const graph = h(".plot");
+    const region = rails ? h(".plot-rails",null,rails[0],graph,rails[1]) : graph;
     const main = h(
       ".canvas",
       null,
@@ -219,25 +220,36 @@
       ),
       filters,
       h(".tabline", null, views, h("span.hint", null, legend)),
-      graph,
+      region,
       h(".foot", null, h("div", null, foot), more),
     );
     const right = h("aside.inspector", { "aria-label": "选择与详情" }, side);
     stage.replaceChildren(main, right);
+    if (views?.classList?.contains("tabs") && (["atlas","overview","data","lens","crystal","quotes","pay","jobs","cohire"].includes(s.scene) || s.scene==="check"&&s.test==="1")) {
+      const head=main.querySelector(".heading>div"),heading=head.querySelector("h1");
+      const titleLine=h(".ra-head",null,heading);
+      const modes=h(".ra-modes");
+      head.prepend(titleLine);
+      main.classList.add("ra-main");
+      for(const el of [...views.children]){
+        if(el.classList.contains("field")){titleLine.append(el);continue}
+        if(el.getAttribute("aria-pressed")==="true")continue;
+        el.classList.add("ra-route");
+        modes.append(el);
+      }
+      if(modes.childElementCount)titleLine.append(modes);
+      if(legend)head.querySelector("p").append(typeof legend==="string"?" · "+legend:legend);
+      main.querySelector(".tabline").remove();
+    }
     const bar = Studio.prepare(graph, guide, guideExtra);
     if (pointPick) {
       const fields=stage.querySelector(".compare-pair");
       bar.querySelector(".encoding").prepend(Studio.assign(fields,pointPick));
     }
-    graph.before(bar);
+    graph.guide=bar;
+    region.before(bar);
     for (const el of right.querySelectorAll(".mini")) plot(el, el.draw, "分布对比");
-    if (comparison) {
-      const overview=h(".facet-overview"), detail=h(".facet-comparison");
-      graph.classList.add("facet-board");
-      graph.append(overview,detail,right);
-      plot(overview,draw,title);
-      plot(detail,comparison,"同组城市职位偏好对照");
-    } else plot(graph, draw, title);
+    plot(graph, draw, title);
     if (s.scene === "jobs" && s.jview === "ring") Studio.inspectTower();
     Studio.setup(graph, draw);
   }

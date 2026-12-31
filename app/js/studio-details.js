@@ -1,4 +1,4 @@
-/* 共招组合与城市分面共用的图形和布局。 */
+/* 共招组合与城市职位偏好共用的图形和布局。 */
 (function () {
   "use strict";
   const {h,btn,txt,soft}=Studio;

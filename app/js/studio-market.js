@@ -714,9 +714,11 @@
           null,
           !solo && btn("同条件比较", () => matchDialog(), "muted"),
           btn("构成", inspect, "muted"),
+          btn("报价拆解",()=>set({scene:"quotes"}),"ra-route"),
         ),
       ),
-      requirements(details(a), solo ? null : details(b), true),
+      requirements(details(a), solo ? null : details(b), true,
+        s.pane==="exp"?h("span",null,"招聘门槛　",btn("新人机会",()=>set({scene:"check",test:"1"}),"ra-route")):"招聘门槛"),
       jump("查看" + (k === "f" ? "职位关系" : k === "c" ? "地域画像" : "行业洞察"), () =>
         set({ scene: jumpScene, jview: "ring", cityView: "core", ...(k === "i" ? { ind: left, slice: "all" } : {}) }),
       ),
@@ -869,7 +871,7 @@
     };
     screen({
       title: [3, 4, 5].includes(filter()[5]) ? "折算月薪分布" : "月薪分布",
-      subtitle: "核心城市 · " + int(m.all.n) + " 条记录" + (k === "f" ? " · J 为职位组编号" : ""),
+      subtitle: "核心城市 · " + int(m.all.n) + " 条记录",
       filters: [
         active,
         order === "reach"

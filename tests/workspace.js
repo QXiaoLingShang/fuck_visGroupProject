@@ -28,9 +28,9 @@ async page => {
     await shot("directory");
     assert(await $(".prompt-row").count()===5 && await $(".primary .route-link").count()===10,"五问入口");
     const tasks=[
-      ["量化职位差异","差异矩阵","近邻弦环"],
-      ["职位画像","具体职位","职位族月薪"],
-      ["建模","计酬方式","条件溢价"],
+      ["量化职位差异","近邻弦环","差异矩阵"],
+      ["职位画像","职位晶格","具体职位"],
+      ["建模","薪酬剖面","条件溢价"],
       ["哪些城市相似","全国分型","城市相似度"],
       ["急需人才的新兴职位","行业分型","报价与覆盖"]
     ];
@@ -40,7 +40,8 @@ async page => {
         && (await row.locator(".primary .route-link").allTextContents()).join()===main.join(),topic+" 与主入口不符");
     }
     const links=await $(".route-link").allTextContents();
-    assert(links.length===27 && !links.includes("相似图") && !links.includes("人才门槛"),"完整目录缺项");
+    assert(links.length===12 && (await $(".route-note .route-link").allTextContents()).join()==="全景总览,采集条码","补充入口缺项");
+    assert((await $(".nav button").allTextContents()).join()==="市场探索,职位关系,薪酬分析,地域画像,行业洞察","专题导航顺序");
     for(const name of links){
       await page.getByRole("dialog").getByRole("button",{name,exact:true}).click({timeout:3000});
       assert(await $(".canvas .plot svg").count()>0,name+" 图形未加载");
@@ -54,7 +55,12 @@ async page => {
     assert(await $(".distance-near").count()===1 && await $(".distance-dims").count()===1,"近邻与分项同屏");
     await $(".neighbor-pick").first().click();
     assert(await page.getByLabel("职位对比 B").inputValue()===await $(".neighbor-pick b").first().innerText(),"点近邻换 B");
-    const value=()=>$(".distance-stat strong").innerText();
+    const value=async()=>{
+      const label=await $(".ring-heading .link").filter({hasText:"差异"}).innerText();
+      const matched=label.match(/综合差异 (\d+\.\d{4})$/);
+      assert(matched,"弦环应显示综合差异度");
+      return Number(matched[1]);
+    };
     const baseValue=await value();
     await page.getByLabel("薪酬权重").press("End");
     assert(await value()!==baseValue && !await $("dialog[open]").count() &&
@@ -72,6 +78,8 @@ async page => {
     assert(await pairIds()===edge.join(","),"弦线同时选择两端");
     await click("企业共招");
     assert(await pairIds()===edge.join(",") && !await $(".assign").count(),"共招沿用两端且无需指定单点目标");
+    await click("近邻弦环");
+    assert(await pairIds()===edge.join(","),"从共招返回弦环保留两端");
     await click("具体职位");
     await click("比较新人机会");
     assert(await pairIds()===edge.join(",") && (await $("h1").innerText()).includes("早期经验"),"从具体职位带同一对族进入新人比较");
@@ -122,12 +130,23 @@ async page => {
     await page.keyboard.press("a");
     assert(await $(".chart-guide .slot.a[aria-pressed=true]").count()===1,"键盘切回 A");
     await visit("scene=industry");
-    assert(await $(".industry-mix .signal-row").count()===4 && await $(".industry-spread .type-line").count()===5,"行业构成与类型同屏");
-    for(const name of ["需求重叠","报价与覆盖","条件筛查","口径对照","编码复核","内外报价","行业分型"]){
+    assert(await $(".industry-mix .rb-mix-row").count()===4 && await $(".industry-spread .type-line").count()===5,"行业构成与类型同屏");
+    assert(await $(".industry-mix .rb-mix-meter i").count()===8,"四项构成同屏保留 A、B 双柱");
+    const industryTypes=$(".industry-spread .type-line");
+    const fullCount=await $(".plot .scatter-dot").count();
+    await industryTypes.first().click();
+    assert(await industryTypes.first().getAttribute("aria-pressed")==="true"&&await $(".plot .scatter-dot").count()<fullCount,
+      "点击类型溢价行筛选行业");
+    await industryTypes.first().click();
+    assert(!await $(".industry-spread [aria-pressed=true]").count()&&await $(".plot .scatter-dot").count()===fullCount,"取消行业类型筛选");
+    const industryCases={"需求重叠":"4","报价与覆盖":"0","条件筛查":"6","口径对照":"7","编码复核":"3","内外报价":"5","行业分型":"industry"};
+    for(const name of ["需求重叠","报价与覆盖","条件筛查","口径对照","报价与覆盖","编码复核","内外报价","行业分型"]){
       await click(name);
-      const parent={"需求重叠":"行业分型","口径对照":"条件筛查","内外报价":"编码复核"}[name]||name;
-      assert(await $(".industry-tabs .tabs button").count()===4 && await $(".industry-tabs .local-check").count()<=1 &&
-        await $(".industry-tabs [aria-pressed=true]").innerText()===parent && !await $('select[aria-label="分析视角"]').count(),"行业直接切换 "+name);
+      const parent=["行业分型","需求重叠"].includes(name)?"行业分型":"报价与覆盖";
+      assert((await $(".industry-tabs .tabs button").allTextContents()).join(",")==="行业分型,报价与覆盖" &&
+        await $(".industry-tabs .local-check").count()<=1 && await $(".industry-tabs [aria-pressed=true]").innerText()===parent &&
+        !await $('select[aria-label="分析视角"]').count(),"行业分组切换 "+name);
+      assert(await page.evaluate(()=>JV.state.scene==="check"?JV.state.test:JV.state.scene)===industryCases[name],"核查路径 "+name);
     }
     await visit("scene=check&test=3&fam=J44");
     const code=await page.getByLabel("复核职位编码").inputValue();
@@ -172,18 +191,18 @@ async page => {
     assert(await motion()===1,"组合选中栏未移动");
     await finish();
     await visit("scene=city&cityView=facets&city=F047&city2=P949&fam=J45&cseg=S2");
-    assert(await select("职位族顺序","gap")>0,"城市分面缺少横向追踪");
+    assert(await select("职位族顺序","gap")>0,"城市偏好缺少横向追踪");
     await finish();
     const aligned=()=>page.evaluate(()=>{
-      const label=document.querySelector('[data-track="J45"] text:last-child');
-      const stripe=document.querySelector('[data-track="band"]');
+      const label=document.querySelector('[data-track="J45"] > text');
+      const stripe=document.querySelector('[data-focus-band="J45"]');
       const cx=el=>el.getBoundingClientRect().left+el.getBoundingClientRect().width/2;
       return Math.abs(cx(label)-cx(stripe))<2;
     });
-    await $('.city-skyline [data-id="J44"]').first().hover();
+    await $('[data-matrix="F047-J44"]').first().hover();
     assert((await $(".facet-current").textContent()).includes("预览  J44") && await aligned(),"悬停覆盖了已选列");
     await page.mouse.move(3,3);
-    assert((await $(".facet-current").textContent()).includes("已选  J45") && await aligned(),"分面排序后焦点错位");
+    assert((await $(".facet-current").textContent()).includes("已选  J45") && await aligned(),"偏好排序后焦点错位");
     await shot("ranked");
     await page.emulateMedia({reducedMotion:"reduce"});
     assert(await select("职位族顺序","id")===0 && await aligned(),"减少动态效果未生效");

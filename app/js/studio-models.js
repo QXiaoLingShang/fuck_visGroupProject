@@ -168,7 +168,7 @@
         "middle",
         Math.min(17, Math.max(compact ? 9 : 11, angle ? Math.min(compact ? 10 : 14, dx * 0.65) : dx / 4.7)),
       );
-      t.attr("data-col", i);
+      t.attr("data-col", i);if(cityGrid&&v===s.city2)t.attr("fill",b).attr("font-weight",800);
       if (angle)
         t.attr("transform", "rotate(-60 " + x + " " + (top - 19) + ")")
           .attr("text-anchor", "start")
@@ -179,6 +179,7 @@
         "data-row",
         i,
       );
+      if(cityGrid&&v===s.city)g.select('[data-row="'+i+'"]').attr("fill",a).attr("font-weight",800);
       cols.forEach((_, j) => {
         const { value, text, color, fn, tip, detail, selected } = data(i, j);
         const x = l + j * dx,
@@ -187,7 +188,7 @@
         el.attr("data-cell", [i, j]);
         if (selected) el.attr("stroke", ink).attr("stroke-width", 2.5);
         if (tip) target(el, tip, detail, fn);
-        if (text && (cols.length === 7 || dx > 35 || (grouped && dx > 13 && value == null))) {
+        if (text && (!cityGrid || i===JV.core.get(s.city).i || j===JV.core.get(s.city2).i) && (cols.length === 7 || dx > 35 || (grouped && dx > 13 && value == null))) {
           const col = d3.color(color),
             light = col && d3.lab(col).l > 62;
           txt(
@@ -208,12 +209,11 @@
   const payViews = () =>
     tabs(
       [
-        ["grid", "门槛矩阵"],
+        ["profile", "薪酬剖面"],
         ["model", "条件溢价"],
-        ["pattern", "计酬方式"],
       ],
       s.payView,
-      (k) => set({ payView: k }),
+      (k) => set({ payView: k, ...(s.payView==="profile"&&k==="model"?{part:"job"}:{}) }),
     );
   const index = new Map([...P.cube, ...JOBVIS_PAY_SPARSE.core].map((r) => [r.slice(0, 4).join(), r.slice(4)]));
   const titleCell = (i, j) => JV.EDU[i] + " · " + JV.EXP[j];
@@ -363,6 +363,7 @@
     ];
   }
   function pay() {
+    if (s.payView==="profile") return Studio.salaryProfile(payViews());
     if (s.payView === "model" || s.payView === "ranks") return model();
     if (s.payView === "pattern") return pattern();
     const gap = s.heat === "gap",
@@ -452,7 +453,7 @@
         h(
           ".stack",
           null,
-          h("h3", null, titleCell(e, x)),
+          h("h3", null, titleCell(e, x)+(gap&&s.payDetail==="joint"?" · 全部薪档":"")),
           h(".number.a", null, fmt(r.z) + (gap ? " 个百分点" : r.n < 30 && r.mid != null ? "*" : "")),
           h(
             "p",
@@ -472,11 +473,12 @@
             [
               ["hist", "档内薪资分布"],
               ["exp", "各经验档构成"],
+              ...(gap ? [["joint","同档重合"]] : []),
             ],
-            s.payDetail,
+            !gap && s.payDetail==="joint" ? "hist" : s.payDetail,
             (payDetail) => keep({ payDetail }),
           ),
-          s.payDetail === "hist"
+          gap && s.payDetail==="joint" ? Studio.jointReading(e,x) : s.payDetail !== "exp"
             ? cellDistribution(e, x, solo, gap, visit)
             : [
                 h("p", null, JV.EDU[e] + " · 各经验档占本族全部月薪记录的比例"),
@@ -596,7 +598,7 @@
         h(
           ".section.grow",
           null,
-          h("h3", null, "逐项加入变量 · 累计 R²"),
+          h(".row",null,h("h3", null, "逐项加入变量 · 累计 R²"),btn("计酬方式",()=>set({payView:"pattern"}),"ra-route")),
           P.cumulative.map((r) =>
             h(".progress", null, r.step, h("i", { style: "width:" + r.r2 * 200 + "%" }), pct(r.r2)),
           ),
@@ -605,7 +607,10 @@
         jump("比较城市层级回报", returns),
       ],
       pointPick:!!compare.length,
-      foot: compare.length ? "" : "括号内为 95% 区间（%） · 点行标记",
+      foot: job&&!Studio.solo()?btn("改按企业等权，比较行业调整前后 →",
+        ()=>set({scene:"check",test:"7",spec:"no_industry",swarm:"level"}),"link",
+        {title:"保留两族，改用核心城市月薪样本，按企业等权重新比较"}):
+        compare.length ? "" : "括号内为 95% 区间（%） · 点行标记",
       more: pager,
     });
   }
@@ -756,17 +761,14 @@
   }
   const cities = Array.from(JV.core.values()),
     ids = cities.map((d) => d.city);
-  const cityViews = (selection={}) =>
-    tabs(
-      [
-        ["core", "城市相似度"],
-        ["lq", "职位偏好"],
-        ["facets", "城市分面"],
-        ["nation", "全国分型"],
-      ],
-      s.cityView,
-      (k) => set({cityView:k,...selection}),
-    );
+  const cityViews = () => {
+    const national = s.cityView==="nation"||s.cityView==="both";
+    const compact = s.cityView==="lq"||s.cityView==="facets";
+    return h(".industry-tabs.rb-city-tabs",null,
+      tabs([["core","城市相似度"],["nation","全国分型"]],national?"nation":"core",cityView=>set({cityView,slot:"a"})),
+      national?null:btn([compact||s.cityView==="blocks"?"返回矩阵":"分段偏好",Studio.icon("arrow")],
+        ()=>set({cityView:compact||s.cityView==="blocks"?"core":"lq",slot:"a"}),"link.local-check"));
+  };
   const cityPair = () =>
     pair(
       "城市对比",
@@ -783,10 +785,59 @@
       .join(" – ");
   const line = (t, v, fn, c = "") =>
     btn([h("span", null, t), h("span", null, v)], fn, "line-item" + (c ? "." + c : ""));
+  JV.registerField("cityDetail","preference",v=>["preference","requirements"].includes(v));
+  function cityPreferences(u,v) {
+    // 编码来自核心城市偏好表。两城都用合并有效查询段的区位熵，不混入主段值。
+    // 前三的标签取原始表直接保留的两位小数，避免从三位小数再次舍入。
+    const top=c=>new Map((c.pref_family||"").split("；").flatMap(t=>{
+      const m=t.match(/^(\S+) .*\(([\d.]+)\)$/);
+      return m&&JV.fam.has(m[1])?[[m[1],m[2]]]:[];
+    }));
+    const industry=c=>(c.pref_industry||"").split("；").flatMap(t=>{
+      const m=t.match(/^([^()]+)\(([\d.]+),([\d.]+%)\)$/);
+      return m&&JV.ind.has(m[1])?[{id:m[1],ratio:+m[2],share:m[3]}]:[];
+    });
+    const both=[u,v], sectors=both.map(industry), leaders=both.map(top);
+    const shared=id=>leaders.every(list=>list.has(id));
+    const families=[...new Set(leaders.flatMap(list=>[...list.keys()]))].sort((x,y)=>Number(shared(y))-Number(shared(x)));
+    const ratio=(id,c)=>JV.fam.get(id).lq[c.i];
+    const max=Math.max(1,d3.max(families,id=>d3.max(both,c=>ratio(id,c)))||0);
+    const value=(id,i)=>leaders[i].get(id)??num(ratio(id,both[i]),2);
+    function barCell(id,i){
+      const x=ratio(id,both[i]), first=leaders[i].has(id);
+      const title=x==null?"无有效查询段":value(id,i)+" 倍"+(first?" · 本城前三":"");
+      return h("span.cc-value."+(i?"b":"a")+(first?".cc-leader":""),{title},
+        h("span.cc-rule",null,x==null?null:h("i",{style:"width:"+100*x/max+"%"})),value(id,i));
+    }
+    const jobs=families.map(id=>{
+      const label=JV.names.family(id)+" · "+both.map((c,i)=>c.city+" "+value(id,i)).join(" / ");
+      const target=Studio.cityFamily(id);
+      return btn([h("span",null,id),both.map((c,i)=>barCell(id,i))],
+        target.go,"cc-fam"+(shared(id)?".rb-shared":""),{"data-city-family":id,"aria-label":label+"，"+target.label,
+          title:label+"。"+target.label+"，范围为全部核心城市。"});
+    });
+    function sectorList(list,i){
+      return h(".cc-sector-list."+(i?"b":"a"),null,list.map(({id,ratio,share})=>
+        btn([h("span",null,id),h("b",null,num(ratio,2))],()=>{
+          const other=sectors[1-i].find(d=>d.id!==id);
+          set({scene:"industry",slice:"all",thin:"1",selection:"",slot:"a",solo:"0",
+            ind:id,ind2:other?.id||s.ind2});
+        },"cc-sector",{"data-city-sector":id,
+          title:both[i].city+" · "+id+" 占 "+share+"。查看核心城市行业分型，与另一城不同的首个行业对照。",
+          "aria-label":both[i].city+" "+id+" "+num(ratio,2)+" 倍，查看行业分型"})));
+    }
+    return h(".cc-prefs",null,
+      h(".cc-fam.cc-head",null,h("b",null,"职位族"),h("b.a",null,u.city),h("b.b",null,v.city)),
+      h(".cc-jobs",{style:"--cc-one:"+100/max+"%"},jobs),
+      h(".cc-sectors",null,both.map((c,i)=>h("div",null,
+        h(".cc-head",null,"行业 · ",h(i?"b.b":"b.a",null,c.city)),
+        sectorList(sectors[i],i)))),
+      h("p",null,"粗体为各城前三    ·    刻线为预期值"));
+  }
   function city() {
-    if (s.cityView === "facets") return Studio.cityFacets(cityViews);
+    if (s.cityView==="blocks") return Studio.queryBlocks(cityViews(),cityPair());
+    if (s.cityView === "facets" || s.cityView === "lq") return Studio.cityFacets(cityViews);
     if (s.cityView === "nation" || s.cityView === "both") return nation();
-    if (s.cityView === "lq") return lq();
     const u = JV.core.get(s.city),
       v = JV.core.get(s.city2);
     const near = cities.filter((t) => t !== u).sort((p, q) => sim(u.i, q.i) - sim(u.i, p.i));
@@ -799,6 +850,7 @@
           null,
           "职位族参照同采集组同段的新一线型城市，行业按查询段与职位族构成校正。括号中为观察量与预期量之比，行业同时给出样本份额。",
         ),
+        h("p",null,"侧栏合列两城各自偏好最高的三个职位族，共同入选的排在前面。每城从至少 100 条的职位族中选择。横线上的短刻度为预期的 1 倍，横杠表示缺少有效查询段。行业按两城各自的偏好排序，在常见行业中仅列本城份额至少 1% 的前三项。"),
         [u, v].map((c) =>
           section(
             c.city + "　" + c.group,
@@ -847,141 +899,20 @@
         ),
       side: [
         ...cityPair(),
-        h(
-          ".stack",
-          null,
-          h("h3", null, "两城相似度"),
-          h(".number.a", null, signed(sim(u.i, v.i), 3)),
-          val("95% 抽样区间", interval(u.i, v.i)),
-        ),
-        section(
-          "与 " + s.city + " 最接近",
-          ...near
-            .slice(0, 3)
-            .map((r) =>
-              line(r.city + "　" + r.group, num(sim(u.i, r.i), 3), () => keep({ city2: r.city }), r === v ? "b" : ""),
-            ),
-        ),
-        requirements(u.tower, v.tower),
+        h(".cc-score",null,
+          h("div",null,h("h3",null,"两城相似度"),h(".number.a",null,signed(sim(u.i,v.i),3))),
+          h("div",null,h("span",null,"95% 抽样区间"),h("b",null,interval(u.i,v.i)))),
+        h(".cc-near.rb-near",null,h("h3",null,s.city+" 近邻"),
+          h("div",null,near.slice(0,3).map(r=>
+            btn([r.city,h("b",null,num(sim(u.i,r.i),3))],()=>keep({city2:r.city}),
+              "",{"aria-pressed":String(r===v),title:r.group+" · 选择 "+r.city+" 为 B"})))),
+        h(".cc-switch",null,tabs([["preference","两城偏好"],["requirements","招聘门槛"]],s.cityDetail,
+          cityDetail=>keep({cityDetail})),s.cityDetail==="preference"?h("small",null,"观察量 / 预期量"):null),
+        s.cityDetail==="preference"?cityPreferences(u,v):requirements(u.tower,v.tower,false,"各档记录占比"),
         jump("对比两城月薪", () => drill({ group: "c" })),
       ],
-      foot: "G 为采集组 · 点击交叉格选择行城市 A 与列城市 B",
-      more: btn("采集覆盖", () => set({ scene: "data" }), "link"),
-    });
-  }
-  function lq() {
-    const L = C.lq,
-      seg = s.cseg,
-      complete = seg === "all",
-      cols = complete ? Object.values(L.columns).flat().sort() : L.columns[seg];
-    const focus = cols.includes(s.fam) ? s.fam : cols[0];
-    const show = Studio.showSmall("lq");
-    const read = (id, i) => {
-      const [observed, , raw, status] = L.diagnostics[id][i];
-      return show && observed > 0 && status === "小样本" ? raw : L.values[id][i];
-    };
-    const pos = ids.indexOf(s.city),
-      [obs, exp, , status] = L.diagnostics[focus][pos];
-    const z = cities.map((_, i) => read(focus, i)),
-      top = cities.filter((r) => z[r.i] != null).sort((u, v) => z[v.i] - z[u.i]);
-    const related = Object.keys(L.columns).find((k) => L.columns[k].includes(s.fam));
-    const choose = (fam, city) => keep({ fam, city, cseg: complete ? "all" : segmentFor(fam) });
-    screen({
-      title: "职位偏好",
-      subtitle: "核心城市　·　同采集组、同查询段校正",
-      views: cityViews(),
-      legend: h("span", null, "区位熵", Studio.question("区位熵")),
-      tools: [
-        Studio.smallToggle("lq"),
-        select("查询段", [["all", "J01–J51"], ...Object.keys(L.columns).map((k) => [k, "查询段 " + k])], seg, (k) =>
-          set({ cseg: k, fam: k === "all" || L.columns[k].includes(focus) ? focus : L.columns[k][0] }),
-        ),
-      ],
-      draw: (g, w, H) =>
-        cells(
-          g,
-          w,
-          H,
-          ids,
-          cols,
-          (i, j) => {
-            const id = cols[j],
-              q = read(id, i),
-              [actual, expected, , quality] = L.diagnostics[id][i];
-            return {
-              value: q,
-              text:
-                q == null
-                  ? { 未采集: "缺", 小样本: actual ? "少" : "空", 疑似漏采: "疑" }[quality] || "—"
-                  : num(q, 2) + (quality === "小样本" ? "*" : ""),
-              color: q == null ? "var(--wash)" : ramp(q, 1.2, 1),
-              selected: id === focus && ids[i] === s.city,
-              tip: ids[i] + " · " + cities[i].group + " × " + id,
-              detail: [
-                ["职位画像", JV.names.familyAlias(id)],
-                ["月薪中位", num(JV.fam.get(id).sal[1], 2) + " 千元"],
-                [
-                  "覆盖",
-                  (quality === "小样本" && actual === 0 ? "低覆盖且未观察到" : quality) +
-                    " · " +
-                    cities[i].crawl +
-                    " / " +
-                    segmentFor(id),
-                ],
-                ...(quality === "未采集" ? [] : [["观察 / 预期", int(actual) + " / " + num(expected, 1)]]),
-                ["区位熵", q == null ? "—" : num(q, 3)],
-              ],
-              fn: () => choose(id, ids[i]),
-            };
-          },
-          64,
-        ),
-      side: [
-        h("h2", null, "职位定位 · " + segmentFor(focus)),
-        select(
-          "职位族",
-          F.map((f) => [f.id, JV.names.family(f.id)]),
-          focus,
-          (f) => choose(f, s.city),
-        ),
-        h(
-          ".stack",
-          null,
-          h("h3", null, s.city + " · " + cities[pos].group + " · " + status),
-          h(".number.a", null, z[pos] == null ? "—" : num(z[pos], 2) + (status === "小样本" ? "*" : "")),
-          status === "未采集"
-            ? h("p", null, segmentFor(focus) + " 未覆盖该城")
-            : val("观察 / 预期", int(obs) + " / " + num(exp, 1)),
-          h(
-            "p",
-            null,
-            status === "小样本" && !obs
-              ? "覆盖不足且观察量为零，无法判断当地偏好。"
-              : status === "疑似漏采"
-                ? "观察量远低于预期，保留计数，不参与排名。"
-                : "区位熵为 1 表示符合预期。* 仅供探索。",
-          ),
-        ),
-        section(
-          focus + " · 按区位熵排序",
-          ...top
-            .slice(0, 6)
-            .map((r) =>
-              line(
-                r.city + "　" + r.group,
-                num(z[r.i], 3) + (L.diagnostics[focus][r.i][3] === "小样本" ? "*" : ""),
-                () => choose(focus, r.city),
-                r.city === s.city ? "a" : "",
-              ),
-            ),
-        ),
-        ...(!complete && related !== seg
-          ? [btn("定位 " + s.fam + " 所在查询段", () => set({ cseg: related }), "link")]
-          : []),
-        jump("查看 " + focus + " 的月薪分布", () => drill({ group: "c", within: "a", fam: focus })),
-      ],
-      foot: innerWidth<590 ? "按记录最多的段归列 · 单段会跳号" : "按记录最多的查询段归列 · 单段视图会跳号 · 同组同段校正",
-      more: btn("采集覆盖", () => set({ scene: "data", dseg: seg }), "link"),
+      foot: "G 为采集组 · 行 "+s.city+" × 列 "+s.city2,
+      more: btn("采集分段",()=>set({cityView:"blocks",blockOrder:"city"}),"link"),
     });
   }
   Studio.cityColors = colors;
@@ -1134,6 +1065,7 @@
           title: "按" + (industry ? "行业" : "城市") + "等权 · " + (industry ? "点击筛选" : "点击定位"),
         },
       );
+      if(industry)el.setAttribute("aria-pressed",String(s.slice===["high","low","flat","degree","entry"][i]));
       el.addEventListener("pointerenter", (ev) =>
         JV.tip.show(
           ev,
@@ -1396,13 +1328,13 @@
       return set({scene,test,spec:s.sharedScope==="core"?"base":"S2"});
     set({scene,test});
   }
-  // Four stable destinations. The relevant check sits next to the chart it explains.
+  // 两个主入口。核查功能随对应的分析对象出现。
   function indViews() {
     const active=s.scene==="industry" ? "industry" : s.test;
-    const parent={"4":"industry","7":"6","5":"3"}[active] || active;
-    const local={industry:"4","0":"7","6":"7","3":"5","4":"5"}[active];
+    const parent={"4":"industry","7":"0","6":"0","5":"0","3":"0"}[active] || active;
+    const local={industry:"4","0":"3","6":"7","3":"5","4":"5","5":"3","7":"6"}[active];
     const key=r=>r.test||r.scene;
-    const main=industryRoutes.filter(([,r])=>["industry","0","6","3"].includes(key(r)));
+    const main=industryRoutes.filter(([,r])=>["industry","0"].includes(key(r)));
     const bar=h(".industry-tabs",{"aria-label":"行业洞察"},
       h(".tabs",null,main.map(([name,r])=>btn(name,()=>{if(key(r)!==active) visitIndustry(r);},"",{
         "aria-pressed":String(key(r)===parent),
@@ -1413,6 +1345,7 @@
       back.prepend(Studio.icon("prev"));
       back.title="返回"+back.textContent;
     }
+    if(active==="0")bar.append(btn("条件筛查",()=>visitIndustry({scene:"check",test:"6"}),"link.rb-conditional"));
     if(local) {
       const [name,r]=industryRoutes.find(([,r])=>key(r)===local);
       bar.append(btn([name,Studio.icon("arrow")],()=>visitIndustry(r),"link.local-check"));
@@ -1425,8 +1358,7 @@
   function industry() {
     const all = D.industries.map((r) => ({ ...r, premium: JOBVIS_QUOTES.industryPremium[r.id] })),
       types = D.industry_types.map((r) => r.type);
-    const keys = ["high", "low", "flat", "degree", "entry"],
-      opts = [["all", "全部类型"], ...keys.map((k, i) => [k, types[i]])];
+    const keys = ["high", "low", "flat", "degree", "entry"];
     const u = all.find((d) => d.id === indA()),
       v = all.find((d) => d.id === s.ind2);
     const large = all.filter((r) => r.type !== smallType),
@@ -1511,32 +1443,30 @@
           s.thin,
           (thin) => set({ thin, slice: thin === "only" ? "all" : s.slice }),
         ),
-        s.thin === "only" ? null : select("行业类型", opts, s.slice, (slice) => set({ slice })),
+        s.slice!=="all"&&btn(types[keys.indexOf(s.slice)]+" ×",()=>set({slice:"all"}),"link"),
       ],
       views: indViews(),
       draw: (g, w, H) =>
         scatter(g, w, H, all, visible, types, "premium", "薪酬溢价", (v) => pct(v, 0), Studio.selected(u.id,v.id), choose),
       side: [
         ...indPair(),
-        h(
-          ".stack",
-          null,
-          ...Studio.selected(u,v).map((r, i) =>
-            val(
-              h("span." + (i ? "b" : "a"), null, r.id + "　" + r.type + (visible.includes(r) ? "" : " · 图外")),
-              pct(r.premium),
-            ),
-          ),
-        ),
-        h(".section.industry-mix",null,
+        h(".rb-types",null,
+          Studio.selected(u,v).map((r,i)=>h("div."+(i?"b":"a"),null,
+            h("span",null,r.id+(visible.includes(r)?"":" · 图外")),
+            h("small",null,r.type),
+            h("b",null,(r.premium>0?"+":"")+pct(r.premium)))),
+          h("small",null,"薪酬溢价")),
+        h(".section.industry-mix.rb-mix",null,
           ...[["本科及以上","bachelor"],["学历不限","edu_any"],["早期经验","fresh"],["多薪","bonus"]]
-            .map(([title,key])=>h(".signal-row",null,h("span",null,title),h("b.a",null,pct(u[key])),!Studio.solo() && h("b.b",null,pct(v[key]))))),
+            .map(([title,key])=>h(".rb-mix-row",null,h("span",null,title),
+              h(".rb-mix-meter",null,Studio.selected(u,v).map((r,i)=>h("i."+(i?"b":"a"),{style:"width:"+100*r[key]+"%"}))),
+              h("b.a",null,pct(u[key])),!Studio.solo()&&h("b.b",null,pct(v[key]))))),
         h(".section.stack.industry-spread",null,
           h(".row",null,h("h3",null,"类型溢价"),h("span.hint",null,"四分位区间 · 中位数 · 行业数")),
           ...keyList(types, all, (i) =>
             set({ thin: s.thin === "only" ? "0" : s.thin, slice: s.slice === keys[i] ? "all" : keys[i] }),
           ),
-          line("○ 未分型 · 少于 300 条", small.length, () => set({ slice: "all", thin: s.thin === "0" ? "1" : "0" })),
+
         ),
         jump("追溯行业内职位", breakdown),
       ],
@@ -1688,18 +1618,14 @@
     });
   }
 
-  const marketViews = () =>
-    tabs(
-      [
-        ["f", "职位族"],
-        ["c", "城市"],
-        ["i", "行业"],
-        ["quotes", "报价拆解"],
-        ["check", "新人机会"],
-      ],
-      s.scene === "lens" ? s.group : s.scene,
-      (k) => set(k === "check" ? {scene:k,test:"1"} : k.length === 1 ? {scene:"lens",group:k} : {scene:k}),
-    );
+  const marketViews = () => {
+    const tabsMain=tabs([["lens","月薪分布"],["crystal","职位晶格"]],s.scene,scene=>set({scene}));
+    if(s.scene==="lens"){
+      tabsMain.classList.add("market-groups");
+      tabsMain.firstElementChild.after(select("月薪分组",[["f","按职位族"],["c","按城市"],["i","按行业"]],s.group,group=>set({group})));
+    }
+    return tabsMain;
+  };
   function overview() {
     const source = JOBVIS_OVERVIEW[s.scope],
       core = s.scope === "core",

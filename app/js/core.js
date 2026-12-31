@@ -29,6 +29,7 @@
     industry: withAlias(industryAlias), industryAlias,
   });
   JV.SCENES = [
+    {id:"crystal",name:"职位晶格",title:"同一职位族有哪些招聘条件？"},
     {id:"atlas",name:"全景总览",title:"全景总览"},
     {id:"quotes",name:"报价拆解",title:"报价拆解"},
     { id:"lens", name:"联合探索", title:"招聘结构探索" },
@@ -73,7 +74,7 @@
     thin:v=>["0","1","only"].includes(v),sparse:v=>["0","1"].includes(v),
     localSparse:v=>v===""||v.length<55&&v.split(",").every(k=>["grid","lens","match","quotes","overview","lq"].includes(k)),
     flowRoute:v=>["base","tier","industry","family"].includes(v),
-    routeNode:v=>/^\d{0,3}$/.test(v),payDetail:v=>["hist","exp"].includes(v),
+    routeNode:v=>/^\d{0,3}$/.test(v),payDetail:v=>["hist","exp","joint"].includes(v),
     matrixOrder:v=>["type","a","b"].includes(v),atlasMetric:v=>["share","delta"].includes(v),
     smallCity:v=>["0","1","only"].includes(v),cityPay:v=>["gmean","median"].includes(v),
     deviation:v=>["0","1"].includes(v),
@@ -86,7 +87,7 @@
     cell:v=>/^[0-6],[0-6]$/.test(v),flow:v=>/^\d{0,3}$/.test(v),
     solo:v=>v==="0"||v==="1",
     slot:v=>["a","b"].includes(v),
-    payView:v=>["grid","model","pattern","ranks"].includes(v),
+    payView:v=>["grid","model","pattern","ranks","profile"].includes(v),
     city2:v=>JV.core.has(v),
     ind2:v=>JV.ind.has(v),
     nationwide:v=>JV.nation.has(v),
@@ -128,7 +129,7 @@
     w: validDistanceWeights, spec: v => Object.hasOwn(window.JOBVIS_EVIDENCE.scenarios, v) || Object.hasOwn(window.JOBVIS_EVIDENCE.breadth, v),
     gate: v => ["all","known","strict","college"].includes(v),
     cseg: (v) => ["all", "S1", "S2", "S3"].includes(v),
-    cityView: (v) => ["core", "nation", "both","lq","facets"].includes(v),
+    cityView: (v) => ["core", "nation", "both","lq","facets","blocks"].includes(v),
     dseg: (v) => ["all", "S1", "S2", "S3"].includes(v),
     pcg: (v) => ["all", "t1", "t2", "gap"].includes(v),
     pfam: (v) => v === "0" || v === "1",
@@ -158,6 +159,11 @@
   }
   function readHash() {
     const params = migrate(Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+    // 原城市分面省略查询段时，默认定位到所选职位族的主段。
+    if (params.cityView==="facets" && !Object.hasOwn(params,"cseg")) {
+      const columns=JOBVIS_PAY_CITY.lq.columns;
+      params.cseg=Object.keys(columns).find(k=>columns[k].includes(params.fam||DEFAULTS.fam))||"all";
+    }
     const next = { ...DEFAULTS };
     for (const key of Object.keys(DEFAULTS)) {
       const value = params[key];
@@ -169,7 +175,7 @@
   function writeHash(replace) {
     const params = new URLSearchParams();
     for (const key of Object.keys(DEFAULTS)) {
-      if (key === "scene" || key === "skin" || (key==="scope" && state.flow!=="") || state[key] !== DEFAULTS[key]) params.set(key, state[key]);
+      if (key === "scene" || key === "skin" || (key==="cseg" && state.cityView==="facets") || (key==="scope" && state.flow!=="") || state[key] !== DEFAULTS[key]) params.set(key, state[key]);
     }
     const hash = "#" + params.toString().replace(/%2C/g, ",");
     if (hash === location.hash) return;
@@ -207,6 +213,10 @@
     if((next.ind||"CbBLwi")===next.ind2) next.ind2=next.ind==="BLfSmG"?"qrSFSq":"BLfSmG";
     if(next.offer && (!next.range || next.range.split(",")[0]!==next.range.split(",")[1]))next.offer="";
     if (!next.range && next.order==="kept") next.order="median";
+    if (!Object.hasOwn(patch,"crystalReturn") && next.scene==="crystal") next.crystalReturn="";
+    if (!Object.hasOwn(patch,"crystalHub") && (next.scene!=="crystal" || next.fam!==state.fam || next.crystalLevel==="one")) next.crystalHub="";
+    if (!Object.hasOwn(patch,"previewGate") && (next.scene!=="pay" || next.payView!=="profile" || next.cell!==state.cell)) next.previewGate="";
+    if (!Object.hasOwn(patch,"omitCommon") && ["fam","ind","ind2","sharedScope"].some(k=>next[k]!==state[k])) next.omitCommon="";
     const kind=JV.singleKind(next);
     if (!kind || (kind!==JV.singleKind(state) && !Object.hasOwn(patch,"solo"))) next.solo="0";
     if (next.solo!==state.solo && !Object.hasOwn(patch,"slot")) next.slot="a";

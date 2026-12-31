@@ -26,11 +26,14 @@ async page => {
         route+" 单看 A 时仍有对照");
       assert(!/undefined|NaN|Infinity/.test(await $("#studio").innerText()),route+" 读数异常");
       if(route==="lens") assert(await $(".summary .contour").count()===1,"单组曲线");
+      if(route==="industry") assert(await $(".industry-mix i.a").count()===4 && !await $(".industry-mix .b,.rb-types .b").count(),"行业单看 A 隐藏 B 读数与条形");
       if(route==="check&test=6") assert((await $(".gate-table").innerText()).includes("80.1%"),"单组门槛占比");
       await $(".pick-key.b select").selectOption(b);
       assert(await ids()===a+","+b,route+" 从列表追加");
       await click("交换 A / B");
       assert(await ids()===b+","+a,route+" 交换");
+      if(route==="industry") assert((await $(".rb-types .a span").innerText()).startsWith(b) &&
+        (await $(".rb-types .b span").innerText()).startsWith(a),"切换行业对照后同步溢价和编码");
     }
     await visit("data&fam=J44&fam2=J38");
     const blocks=await page.evaluate(()=>Array.from(document.querySelectorAll(".block-share")).every((cell,i)=>{
@@ -76,7 +79,7 @@ async page => {
     assert(await ids()==="J44,J38" && !await $(".assign .close").count(),"保留双族过滤分母");
     await visit("city&cityView=facets&city=F047&city2=P949&cseg=S2&fam=J44");
     await $(".slot.b").click();
-    const column=id=>$('.city-skyline[data-city="'+id+'"] [data-id="J44"]');
+    const column=id=>$('[data-matrix="'+id+'-J44"]');
     await column("B170").click();
     assert(await ids()==="F047,P949","不得追加跨组城市");
     await column("F379").click();

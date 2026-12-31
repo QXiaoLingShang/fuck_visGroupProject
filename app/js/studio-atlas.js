@@ -294,7 +294,6 @@
                 : "批次 A 无职位族标签，行业沿用核心城分类。其他专题使用各自样本。",
           ),
         ),
-        Studio.jump("追踪构成流向", () => set({ scene: "overview", flowRoute: "base" })),
       ],
       foot:
         innerWidth < 620

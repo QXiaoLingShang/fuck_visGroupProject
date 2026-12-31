@@ -1,0 +1,33 @@
+#studio .ra-main>.heading {padding-bottom:clamp(9px,1.3vh,16px);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap;gap:.5rem 1rem}
+.ra-head,.ra-modes{display:flex;align-items:center;gap:clamp(10px,1.1vw,21px);white-space:nowrap}
+.ra-head .field{height:2em;padding:0 .55em;font-size:var(--small)}
+.ra-head h1{display:inline-flex;align-items:center}
+#studio .canvas.ra-main>.heading>div:first-child:has(.ra-head){display:block}
+.ra-modes{padding-left:1.1em;border-left:1px solid var(--edge);align-self:center}
+.ra-route {display:inline-flex;align-items:center;gap:.36em;color:var(--soft);padding:.25em 0;font:500 var(--small)/1.5 var(--ui);white-space:nowrap}
+.ra-modes .ra-route{font-size:clamp(14px,1.24vw,22px);font-weight:580}
+.ra-route:hover,.ra-route:focus-visible{color:var(--a)}
+.ra-main+.inspector .ra-route,.ra-main .foot .ra-route{color:var(--a);font-size:var(--small);font-weight:550}
+.ra-main+.inspector .ra-route:hover,.ra-main .foot .ra-route:hover{text-decoration:underline}
+.ra-main+.inspector .summary .ra-route{color:var(--soft);font-weight:450}
+.ra-main+.inspector .summary .row .row{column-gap:.75em}
+.ra-main .chord-key{margin-inline-start:1em;padding-inline-start:1em;border-left:1px solid var(--line)}
+.ra-main .heading p{font-size:var(--small)}
+#studio .ra-main .actions{gap:clamp(6px,.8vw,15px)}
+#studio .ra-main .actions>.field{padding-inline:.75em}
+#studio .ra-main .foot:has(> div:empty):not(:has(button)){display:none}
+#studio .ra-main+.inspector .crystal-form{padding-top:2.2vh;gap:1.4vh}
+#studio .ra-main+.inspector:has(.crystal-form){gap:2.2vh}
+#studio .ra-main+.inspector .profile-next:has(>button:only-child){justify-content:end}
+#studio .ra-main+.inspector:has(.joint-reading){padding-block:8px;gap:5px}
+#studio .ra-main+.inspector:has(.joint-reading) .section {padding-top:6px}
+#studio .ra-main+.inspector:has(.joint-reading) .stack {gap:4px}
+#studio .ra-main+.inspector:has(.profile-table) .joint-bars {max-height:11.9vh}
+@media(max-width:1290px){#studio .ra-main .actions>.field{padding-inline:.48em}.ra-modes,.ra-head{gap:.7em}.ra-modes{padding-left:.65em}}
+@media(max-height:755px){
+  #studio .ra-main+.inspector:has(.profile-table) .profile-table span{padding-block:1px}
+  #studio .ra-main+.inspector:has(.profile-table) .stack{gap:3px}
+  #studio .ra-main+.inspector:has(.profile-table) {padding-block:9px;gap:5px}
+  #studio .ra-main+.inspector:has(.crystal-form){gap:1.5vh}
+  #studio .ra-main+.inspector .crystal-form{padding-top:1.5vh;gap:1vh}
+}

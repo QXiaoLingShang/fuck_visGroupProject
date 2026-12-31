@@ -338,7 +338,9 @@ class EvidenceTests(unittest.TestCase):
     def test_local_resources(self):
         import re
         app = ROOT / "app"
-        for page in [app / "index.html", app / "prototypes/lab.html"]:
+        pages = sorted(app.rglob("*.html"))
+        self.assertIn(app / "index.html", pages)
+        for page in pages:
             for ref in re.findall(r'(?:src|href)="([^"]+)"', page.read_text("utf8")):
                 if ref.startswith("data:"):
                     continue

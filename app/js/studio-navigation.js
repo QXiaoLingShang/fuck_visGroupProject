@@ -21,6 +21,7 @@
             key(el.querySelector(".dot").style.background, el.dataset.kind, "", el.dataset.kind),
           );
     switch (view) {
+      case "blocks": return [key(a,"S1"),key("var(--blue)","S2"),key(b,"S3"),ramp("低","高 · 编码重合率","teal")];
       case "atlas":
         if (s.flow !== "" && JOBVIS_OVERVIEW[s.scope].nodes[+s.flow]?.stage === "salary")
           return s.atlasMetric === "delta"
@@ -130,6 +131,21 @@
   let pinned;
   function legend(view, graph) {
     const box = h(".encoding", { "aria-label": "图例" });
+    if(view==="profile"||view==="crystal"){
+      box.classList.add("salary-key");
+      const M=Studio.monthly,crystal=view==="crystal";
+      box.append(h(".salary-bands",null,M.bands.map((label,i)=>{
+        const on=crystal?Studio.crystalBands().has(i):M.band()===i;
+        const preview=active=>graph.querySelectorAll('[data-layer="'+i+'"]').forEach(el=>el.classList.toggle("preview",active));
+        return btn(label,()=>crystal?Studio.toggleCrystalBand(i):keep({band:String(i)}),"",{
+          onpointerenter:()=>preview(true),onpointerleave:()=>preview(false),onfocus:()=>preview(true),onblur:()=>preview(false),
+          "data-salary":i,"aria-pressed":String(on),title:M.range(i)+(crystal&&on?" · 再点取消":""),
+          style:"--band:"+M.colors[i]+";color:"+([5,6,7].includes(i)?"#122536":"#fff")});
+      })));
+      if(!crystal)box.append(Studio.profileLegend());
+      box.refresh=()=>{};
+      return box;
+    }
     const items = keys(view);
     const scope = [s.scene, view, ...items.map(row=>row[3])].join("|");
     if (pinned?.scope !== scope) pinned = { scope, category:"" };
@@ -241,6 +257,7 @@
       s.density,
       innerWidth,
       innerHeight,
+      view === "crystal" ? s.crystalLevel : "",
       view === "matrix" ? s.w + (s.matrixOrder === "a" ? s.fam : s.matrixOrder === "b" ? s.fam2 : "") : "",
       view === "nation"
         ? s.cityPay + s.smallCity + s.area
@@ -366,7 +383,7 @@
     overlay.append(box);
     graph.append(overlay);
     let origin;
-    const trigger = graph.previousElementSibling.querySelector("button:has(.frame)");
+    const trigger = graph.guide.querySelector("button:has(.frame)");
     ctx.frame = () => trigger.click();
     const limit = (v, min, max) => Math.min(max, Math.max(min, v));
     const point = (e) => {
@@ -430,7 +447,7 @@
     ctx.cancel = done;
   }
   function setup(graph, draw) {
-    const encoding = graph.previousElementSibling.querySelector(".encoding");
+    const encoding = graph.guide.querySelector(".encoding");
     if (encoding?.dataset.locked) encoding.refresh();
     if (paginated() || !last) return;
     const ctx = last,
@@ -438,7 +455,7 @@
       w = graph.clientWidth,
       H = graph.clientHeight;
     const surface = d3.select(graph),
-      guide = graph.previousElementSibling.querySelector(".encoding");
+      guide = graph.guide.querySelector(".encoding");
     const semantic = ["industry", "nation", "both", "titles", "cohire", "data", "quotes", "check"].includes(
       ctx.view,
     );
@@ -521,6 +538,7 @@
     )
       return;
     const key = e.key.toLowerCase();
+    if(s.scene==="pay"&&s.payView==="profile"&&!graph?.querySelector(".zoom-overlay:not([hidden])")&&Studio.profileKey(e))return;
     if (key === "escape") {
       if (s.selection && !graph?.querySelector(".selecting,.zoom-overlay:not([hidden])")) keep({ selection: "" });
       else if (graph?.querySelector(".selecting,.zoom-overlay:not([hidden])")) last?.cancel?.();

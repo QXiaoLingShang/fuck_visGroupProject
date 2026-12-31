@@ -65,6 +65,12 @@ class DataTests(unittest.TestCase):
         cls.d = d[d.query_segment.notna() & ~d.is_parttime].copy()
         cls.web = read_app_data("structure.js","JOBVIS_STRUCTURE")
 
+    def test_web_block_labels(self):
+        sectors = self.d.groupby("company").company_type.transform("nunique")
+        clean = self.d.loc[sectors.eq(1)]
+        actual = list(zip(self.web["blockCities"], (seg for seg, _ in self.web["blocks"]), strict=True))
+        self.assertEqual(actual, sorted(clean.groupby(["city", "query_segment"]).groups))
+
     def test_web_common_block_weights_and_shares(self):
         for scope in ("core","S2"):
             blocks = [block for seg,block in self.web["blocks"] if scope=="core" or seg=="S2"]

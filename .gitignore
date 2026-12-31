@@ -11,6 +11,14 @@ venv/
 tmp/
 /debug.log
 /output/playwright/
+# 非交付的分析试验和参考资料在本机归档。复算所需的 data/reference 不受影响。
+/loom/
+/app/prototypes/
+/docs/reference/
+/docs/visual-references.md
+/docs/q1-ring.md
+/tests/gallery.js
+/reports/final/defense-plan.md
 /.playwright-cli/
 .pytest_cache/
 

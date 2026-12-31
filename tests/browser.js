@@ -72,6 +72,27 @@ async (page) => {
     assert((await page.locator(".proof-cohire").innerText()).includes("260 / 3"), "同城同段共招");
     await visit("scene=jobs&jview=titles&fam=J44&titleId=4453098d");
     assert((await page.locator(".proof-title-share").innerText()).includes("82 / 84"), "编码主族");
+    await visit("scene=city&city=K115&city2=B170");
+    const selectedFamily=page.locator('[data-city-family="J44"]');
+    assert((await page.locator(".rb-city-tabs .tabs button").allTextContents()).join(",")==="城市相似度,全国分型","地域主入口");
+    assert((await selectedFamily.locator(".cc-value").allTextContents()).join(",")==="1.59,1.91","两城 J44 偏好");
+    assert(await selectedFamily.evaluate(row=>row.classList.contains("rb-shared") && row.querySelectorAll(".cc-leader").length===2 &&
+      Array.from(row.parentElement.children).every((el,i,list)=>!el.classList.contains("rb-shared") ||
+        !i || list[i-1].classList.contains("rb-shared"))),"两城共同偏好置顶并标明");
+    await selectedFamily.click();
+    assert(await page.evaluate(()=>JV.state.titleId==="4453098d" && JV.state.fam==="J44" && JV.state.jview==="titles"),"两城偏好定位具体职位");
+    const twoCities=page.locator(".tp-cities");
+    assert((await twoCities.innerText()).includes("K115 · 30 条") && (await twoCities.innerText()).includes("B170 · 24 条"),"保留具体职位的两城计数");
+    await twoCities.click();
+    await button("分段偏好").click();
+    await button("返回矩阵").click();
+    assert(await page.evaluate(()=>JV.state.cityView==="core" && JV.state.city==="K115" && JV.state.city2==="B170"),"从分段偏好回到原两城");
+    const sectors=side=>page.locator(".cc-sector-list."+side+" [data-city-sector]");
+    const sectorA=await sectors("a").first().getAttribute("data-city-sector");
+    const sectorB=await sectors("b").evaluateAll((items,a)=>items.find(el=>el.dataset.citySector!==a)?.dataset.citySector,sectorA);
+    await sectors("a").first().click();
+    assert(sectorA && sectorB && await page.evaluate(([a,b])=>JV.state.scene==="industry" &&
+      JV.state.ind===a && JV.state.ind2===b && JV.state.solo==="0",[sectorA,sectorB]),"两城行业偏好带入首个不同的行业对照");
     await visit("scene=check&test=bad&spec=constructor&gate=bad");
     const panel = () => page.locator(".inspector").innerText();
     const front = () => page.locator(".frontier").allTextContents();

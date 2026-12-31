@@ -21,8 +21,8 @@ def profiles():
     clean = d[d.groupby("company").sector.transform("nunique").eq(1)]
     sectors = pd.Index(sorted(clean.sector.unique()))
     families = pd.Index(sorted(clean.job_family.dropna().unique()))
-    blocks = []
-    for (_, segment), x in clean.groupby(structure.BLOCK):
+    blocks, cities = [], []
+    for (city, segment), x in clean.groupby(structure.BLOCK):
         labels, tally = structure.matrices(x, sectors, families)
         matrix = tally(labels)
         data = {}
@@ -30,8 +30,9 @@ def profiles():
             n = round(row.sum())
             if n >= 10:
                 data[name] = [n, {family: round(v/n, 8) for family, v in zip(families,row) if v}]
-        blocks.append([segment,data])
-    return blocks
+        blocks.append([segment, data])
+        cities.append(city)
+    return blocks, cities
 
 
 def quotes():
@@ -70,7 +71,8 @@ def main():
     for r in read("internal_family").itertuples():
         internal.setdefault(r.segment, {}).setdefault(r.job_family, {})[r.reference] = dict(
             firms=r.firms, matched=r.matched, gap=None if not r.matched else r.gap)
-    data = dict(blocks=profiles(), pairs=pairs, specialty=specialty, title=title,
+    blocks, cities = profiles()
+    data = dict(blocks=blocks, blockCities=cities, pairs=pairs, specialty=specialty, title=title,
                 families=internal, quotes=quotes())
     print("行业对", {k:len(v) for k,v in pairs.items()}, "专业化编码",len(title))
     payload = json.dumps(data, ensure_ascii=False, separators=(",",":"), allow_nan=False)

@@ -5,7 +5,30 @@ import json
 import pandas as pd
 
 from common import load_flagged
-from enrich import anomalous_blocks, EDU_LABEL, infer_batches
+from enrich import (anomalous_blocks, EDU_LABEL, infer_batches, load_enriched,
+                    FAMILY_MIN_TITLE_COUNT)
+from city_lib import CORE
+
+
+def query_blocks():
+    """两批采集块的锚点职位编码交集，包含未归族记录。"""
+    df = load_enriched()
+    core = df.loc[df.query_segment.notna()]
+    freq = core.job_title.value_counts()
+    anchors = set(freq.index[freq >= FAMILY_MIN_TITLE_COUNT])
+    groups = core.groupby(["city", "batch"])
+    blocks, titles = [], []
+    for city in CORE:
+        for batch in ("B", "C"):
+            part = groups.get_group((city, batch))
+            assert part.query_segment.nunique() == 1
+            codes = anchors.intersection(part.job_title)
+            titles.append(codes)
+            blocks.append([city, batch, part.query_segment.iloc[0], len(codes)])
+    assert len(groups) == len(blocks)
+    cross = [[len(x & y) for x in titles] for y in titles]
+    print(f"查询段核查 {len(core)} 条、{len(blocks)} 块。锚点下限 {FAMILY_MIN_TITLE_COUNT} 条。")
+    return {"threshold": FAMILY_MIN_TITLE_COUNT, "n": len(core), "blocks": blocks, "cross": cross}
 
 
 def main():
@@ -29,6 +52,7 @@ def main():
     mean_bachelor = round(float((industries.bachelor_share * industries.n).sum() / industries.n.sum()), 6)
     output = {
         "anomalies": anomalies.to_dict("records"),
+        "query": query_blocks(),
         "corePayRank": cities.to_dict("records"),
         "industryBachelor": mean_bachelor,
         "industryN": int(industries.n.sum()),

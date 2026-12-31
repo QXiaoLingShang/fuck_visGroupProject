@@ -1,0 +1,85 @@
+/* 核心城市相似度：城市对不随侧栏视角变化。 */
+#studio .inspector:has(.cc-score) {
+  --cc-gap:clamp(6px,1.1vh,16px);
+  gap:var(--cc-gap);
+}
+.cc-score,.cc-switch,.cc-fam,.cc-near>div,.cc-sectors {
+  display:grid;
+  align-items:center;
+  column-gap:.85em;
+}
+.cc-score {grid-template-columns:1fr auto;align-items:end}
+.cc-score>div:last-child {text-align:right;font-size:var(--small);color:var(--soft)}
+.cc-score b {display:block;font-size:1.14em;color:var(--ink);font-weight:500}
+.cc-score .number {margin-top:4px}
+.cc-near,.cc-switch,.cc-sectors {
+  padding-top:var(--cc-gap);
+  border-top:1px solid var(--line);
+}
+.cc-near>div {
+  grid-template-columns:repeat(3,1fr);
+  gap:0;
+  margin:calc(var(--cc-gap)*.5) 0;
+}
+.cc-near button {
+  font-size:var(--small);
+  color:var(--soft);
+  padding:.35em 0;
+}
+.cc-near button+button {border-left:1px solid var(--line)}
+.cc-near button[aria-pressed=true] {color:var(--b);font-weight:650}
+.cc-near button b {font-weight:500}
+.cc-switch {grid-template-columns:1fr auto}
+.cc-switch small {font-size:var(--small)}
+.cc-switch+.section.grow {border:0;padding-top:0}
+.cc-prefs {
+  display:flex;
+  flex-direction:column;
+  flex:1;
+  font-size:var(--small);
+  gap:calc(var(--cc-gap)*.55);
+}
+.cc-fam {width:100%;grid-template-columns:3.7em repeat(2,minmax(0,1fr));text-align:left}
+.cc-head {font-weight:600;line-height:1.5}
+.cc-head b:not(:first-child) {text-align:right}
+.cc-head.cc-fam>b:first-child {white-space:nowrap}
+.cc-jobs {display:grid;flex:1;grid-auto-rows:1fr;min-height:0}
+.cc-jobs .cc-fam {min-height:1.75em}
+.cc-fam>span:first-child,.cc-sector>span:first-child {display:flex;align-items:center;gap:.27em}
+.cc-fam .icon,.cc-sector .icon {width:.85em;height:.85em;opacity:.48}
+.cc-value {
+  display:grid;
+  grid-template-columns:1fr 2.6em;
+  gap:.3em;
+  align-items:center;
+  text-align:right;
+}
+.cc-rule {position:relative;display:block;background:var(--grid);height:.49em}
+.cc-rule i {display:block;background:currentColor;height:100%}
+.cc-leader {font-weight:700}
+.cc-value:not(.cc-leader) .cc-rule i {opacity:.56}
+.cc-rule::after {
+  content:"";
+  position:absolute;
+  height:1em;
+  width:1px;
+  top:-.25em;
+  left:var(--cc-one);
+  background:var(--ink);
+}
+.cc-sectors {grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.cc-sectors>div:first-child {padding-right:1em}
+.cc-sectors>div+div {padding-left:1em;border-left:1px solid var(--line)}
+.cc-sector {width:100%;min-height:1.9em;justify-content:space-between}
+.cc-sector span {color:var(--ink)}
+.cc-sector b {font-weight:700}
+.cc-sectors .cc-head {color:var(--soft);margin-bottom:.25em}
+.cc-fam:hover,.cc-sector:hover,.cc-near button:hover {background:color-mix(in srgb,var(--blue) 9%,transparent)}
+.cc-fam:hover .icon,.cc-sector:hover .icon,.cc-fam:focus-visible .icon,.cc-sector:focus-visible .icon {opacity:1}
+#studio .cc-prefs p {font-size:.95em;line-height:1.6}
+@media (max-height:810px) {
+  #studio .inspector:has(.cc-score) {--cc-gap:7px}
+}
+@media (max-height:700px) {
+  #studio .inspector:has(.cc-score) {--cc-gap:5px}
+}

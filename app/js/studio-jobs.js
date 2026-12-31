@@ -43,11 +43,14 @@
   const chosen = () => [s.fam, s.fam2].map((id) => JV.fam.get(id));
   function views() {
     const active=s.scene==="cohire"?"cohire":s.jview;
-    return tabs([["matrix","差异矩阵"],["ring","近邻弦环"],["titles","具体职位"],
-      ["cohire","企业共招"],["sets","多族组合"]],active,
+    const items=active==="cohire"||active==="sets"
+      ?[["ring","近邻弦环"],["cohire","企业共招"],["sets","多族组合"]]
+      :[["ring","近邻弦环"],["matrix","差异矩阵"],["titles","具体职位"]];
+    return tabs(items,active,
       k=>{
         if (k===active) return;
         if (k==="cohire") set({scene:k,cfocus:"all",cbox:"",cside:"all"});
+        else if(k==="titles") set({scene:"jobs",jview:k,titleId:familyTitle(s.fam)?.id||""});
         else set({scene:"jobs",jview:k});
       });
   }
@@ -88,46 +91,97 @@
     txt(g, l, 16, ylabel, ink, "start", Math.max(12, fs));
     txt(g, (r + l) / 2, H - 10, xlabel, ink, "middle", Math.max(12, fs));
   }
-  let monthly;
-  function getTower(f) {
-    if (!monthly) {
-      const d = Studio.decode();
-      monthly = F.map(() => ({ edu: Array(7).fill(0), exp: Array(7).fill(0), n: 0 }));
-      for (let i = 0; i < E.n; i++) {
-        if (!d.m[i]) continue;
-        const t = monthly[d.f[i]];
-        t.edu[d.e[i]]++;
-        t.exp[d.x[i]]++;
-        t.n++;
-      }
-      for (const t of monthly) for (const k of ["edu", "exp"]) t[k] = t[k].map((v) => v / t.n);
-    }
-    return monthly[f.i];
+  const dimensions=[["all","综合"],...A.DIMS.map(({key,name})=>[key,name])];
+  const validKey=v=>dimensions.some(([k])=>v===k);
+  JV.registerField("ringDim","all",validKey);
+  JV.registerField("ringK","5",v=>/^[1-9]\d?$/.test(v)&&+v<F.length);
+  JV.registerField("ringBase","0",v=>["0","1"].includes(v));
+  JV.registerField("ringPanel","weights",v=>["weights","compare"].includes(v));
+  JV.registerField("ringPart","edu",v=>validKey(v)&&v!=="all");
+  JV.registerField("ringGap","0",v=>["0","1"].includes(v));
+  const ringTitle=()=>s.ringDim==="all"&&s.w!==JV.baseWeights?"自定义综合":dimensions.find(([k])=>k===s.ringDim)[1];
+  const rankBy=(id,key)=>{
+    if(key==="all")return A.neighbors(id,JV.weights());
+    const m=Studio.monthly.get().distances[key];
+    return F.filter(f=>f.id!==id).map(f=>({f,d:A.pair(m,id,f.id)}))
+      .sort((u,v)=>u.d-v.d||u.f.i-v.f.i);
+  };
+  const near=id=>rankBy(id,s.jview==="matrix"?"all":s.ringDim).slice(0,s.jview==="matrix"?5:+s.ringK);
+  const ringDistance=key=>A.pair(key==="all"?A.combine(JV.weights()).M:Studio.monthly.get().distances[key],s.fam,s.fam2);
+  function ringCompare(){
+    const strongest=d3.greatest(A.DIMS.slice(0,4),t=>ringDistance(t.key)).key;
+    keep({ringPanel:"compare",ringPart:s.ringDim==="all"?strongest:s.ringDim});
   }
-  function glyph(g, f, z, col, right = col) {
-    const { edu, exp } = getTower(f);
-    const both = [edu, exp];
-    both.forEach((dist, j) =>
-      dist.forEach((v, i) => {
-        const len = z * v;
-        grid(
-          g,
-          0,
-          (3 - i) * z * 0.108,
-          j ? len : -len,
-          (3 - i) * z * 0.108,
-          j ? right : col,
-          Math.max(1, z * 0.077),
-        ).attr("opacity", 0.52 + i * 0.08);
-      }),
-    );
-    grid(g, 0, -z * 0.4, 0, z * 0.4, col, 0.75);
+  function distribution(){
+    const M=Studio.monthly, key=s.ringPart;
+    const u=M.row(s.fam),v=M.row(s.fam2);
+    const items=M.labels[key].map((label,j)=>{
+      const x=u.counts[key][j]/u.n,y=v.counts[key][j]/v.n;
+      return {label,x,y,d:x-y};
+    });
+    if(["city","ind"].includes(key))items.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+    const gap=s.ringGap==="1",peak=d3.max(items,t=>Math.abs(t.d));
+    const max=(gap?peak:d3.max(items,t=>Math.max(t.x,t.y)))||1;
+    const bar=(p,other)=>h("i",{style:"width:"+50*(gap?Math.max(0,p-other):p)/max+"%"});
+    const diff=d=>Math.abs(d)<1e-10?"0":signed(d*100,Math.abs(d)<.0005?3:1);
+    return h(".section.stack",null,
+      h(".row",null,select("两族看哪项分布",dimensions.slice(1),key,ringPart=>keep({ringPart})),
+        btn("只看差额",()=>keep({ringGap:gap?"0":"1"}),"field"+(gap?".active":""),{"aria-pressed":String(gap)})),
+      h("p",null,"A "+s.fam+" · "+int(u.n)+" 条　 B "+s.fam2+" · "+int(v.n)+" 条"),
+      h("p",null,(gap?"条形扣除每档较小份额，数值保留原占比。":"条长表示各档占比。")+"差值为 A − B，单位百分点。"),
+      key==="city"?h("p",null,"地域受查询覆盖影响。"):key==="sal"?h("p",null,"月薪中点 · 千元/月，含下限不含上限。"):null,
+      h(".ring-rows",null,
+        h(".ring-row",null,["档位","A","", "B","差值"].map(t=>h("b",null,t))),
+        items.map(({label,x,y,d})=>h(".ring-row"+(Math.abs(d)===peak?".largest":""),{title:label+" · "+pct(x,3)+" / "+pct(y,3)},
+          h("span",null,label),h("span.a",null,pct(x)),h(".mirror",null,bar(x,y),bar(y,x)),h("span.b",null,pct(y)),
+          h("b."+(d<0?"b":"a"),null,diff(d))))));
+  }
+  function ringHeader(){
+    const [p,q]=chosen().map(t=>new Map(near(t.id).map((d,i)=>[d.f.id,i+1])));
+    const shared=[...p.keys()].filter(i=>q.has(i));
+    const baseline=s.ringDim!=="all"&&s.ringBase==="1";
+    const kept=baseline?chosen().map((f,i)=>rankBy(f.id,"all").slice(0,+s.ringK).filter(t=>(i?q:p).has(t.f.id)).length):[];
+    const weights=s.ringPanel==="weights";
+    return [h(".row.ring-heading",null,
+      btn("企业共招",openCohire,"ra-route"),
+      btn(ringTitle()+"差异 "+num(ringDistance(s.ringDim),4),ringCompare,"link"),
+      btn("共同近邻 "+(shared.length||"无"),()=>open("共同近邻",
+        h("p",null,"两族各取前 "+s.ringK+" 名。两族互相入选时保留原名次。"),
+        shared.map(id=>val(id+" "+JV.names.familyAlias(id),"A 第 "+p.get(id)+" 名 · B 第 "+q.get(id)+" 名"))),"link",{disabled:!shared.length,title:shared.join("、")})),
+      baseline&&h("p",{"data-retained":kept.join(",")},"综合前 "+s.ringK+" 名中，A 保留 "+kept[0]+" 名，B 保留 "+kept[1]+" 名。"),
+      tabs([["weights","权重与门槛"],["compare","两族分布"]],s.ringPanel,v=>v==="compare"&&weights?ringCompare():keep({ringPanel:v}))];
+  }
+  function getTower(f) {
+    const {n,counts}=Studio.monthly.row(f.id);
+    return {edu:counts.edu.map(v=>v/n),exp:counts.exp.map(v=>v/n),n};
+  }
+  // 每族一条辐线。由内到外排门槛，面朝外时左侧为学历，右侧为经验。
+  function glyph(g,f,z,col){
+    const {edu,exp}=getTower(f),step=z/7;
+    g.attr("class","ring-tower").attr("pointer-events","none");
+    grid(g,0,z*.53,0,-z*.53,col,Math.max(.82,z*.024)).attr("opacity",.84);
+    const length=z*.467, width=step*.72;
+    for(const [j,dist] of [edu,exp].entries()){
+      const row=g.append("g").attr("data-dist",j?"exp":"edu");
+      dist.forEach((v,i)=>{
+        const len=length*v;
+        row.append("rect").attr("x",j?0:-len).attr("y",(3-i)*step-width/2)
+          .attr("width",len).attr("height",width).attr("rx",.24).attr("fill",col)
+          .attr("data-level",i);
+      });
+    }
+  }
+  // 固定差异刻度，切换 K 或维度不改变同一距离的线宽。
+  const chordWidth=d3.scaleLinear([0,.10,.15,.25,.35],[.8,1.15,2,6.25,8]).clamp(true);
+  function widthKey(){
+    return h(".chord-key",{title:"差异度按固定非线性刻度映射，0.35 及以上用最粗线"},"差异",
+      [.05,.15,.30].map(d=>h("span",null,h("i",{style:"height:"+chordWidth(d)+"px"}),d.toFixed(2))));
   }
   function ring(g, w, H) {
     const r = Math.min(w, H) / 2 - (w < 500 ? 32 : 44),
       cx = w / 2,
       cy = H / 2,
-      R = r * 0.73;
+      R = r * 0.687;
     const weights = JV.weights();
     const order = F.slice().sort((u, v) => u.type.localeCompare(v.type) || u.sal[1] - v.sal[1]);
     const pt = (f, rad = R) => {
@@ -161,48 +215,60 @@
         .attr("data-type", t)
         .attr("opacity", 0.6);
     }
-    const visible = new Set();
-    for (const u of order) {
-      for (const { f: v } of A.neighbors(u.id, weights).slice(0, 3)) {
-        const key = [u.id, v.id].sort().join();
-        if (visible.has(key)) continue;
-        visible.add(key);
-        g.append("path").attr("d", curve(u, v)).attr("stroke", blue).attr("fill", "none").attr("opacity", 0.105);
+    const [u,v]=chosen();
+    const direct=[u.id,v.id].sort().join();
+    const visible=new Set([direct]), show=new Map(),common=new Set();
+    const width=chordWidth;
+    const path=(p,q,c,z,opacity)=>g.append("path").attr("d",curve(p,q)).attr("fill","none")
+      .attr("stroke",c).attr("stroke-width",z).attr("opacity",opacity).attr("pointer-events","none");
+    const edges=[];
+    for(const source of [u,v]){
+      const selected=near(source.id);
+      const base=A.neighbors(source.id,weights).slice(0,+s.ringK);
+      const reference=s.ringBase==="1"&&s.ringDim!=="all";
+      for(const {f,d} of selected){
+        if(f===u||f===v)continue;
+        if(show.has(f.id))common.add(f.id);
+        show.set(f.id,tone(source.id));
+        visible.add([source.id,f.id].sort().join());
+        edges.push({source,f,d,added:reference&&!base.some(t=>t.f===f)});
+      }
+      if(reference)for(const {f} of base){
+        if(f===u||f===v||selected.some(t=>t.f===f))continue;
+        path(source,f,tone(source.id),1.4,.28).attr("stroke-dasharray","3 4");
+        visible.add([source.id,f.id].sort().join());
       }
     }
-    const show = new Map();
-    for (const u of chosen()) {
-      for (const { f: v, d } of A.neighbors(u.id, weights).slice(0, 5)) {
-        show.set(v.id, tone(v.id) || tone(u.id));
-        const path = g
-          .append("path")
-          .attr("d", curve(u, v))
-          .attr("fill", "none")
-          .attr("stroke", tone(u.id))
-          .attr("stroke-width", 1.8)
-          .attr("opacity", 0.87);
-        const hit=path.clone().attr("stroke-width",10).attr("opacity",0);
-        path.clone().attr("pointer-events", "none").attr("stroke-width", 6).attr("opacity", 0.1);
-        // A highlighted edge denotes a pair, unlike a single node.
-        const choose=()=>keep(u.id===s.fam ? {fam2:v.id} : {fam:v.id,titleId:""});
-        target(hit.attr("class","near-edge"),u.id+" × "+v.id,[["综合差异度",num(d,4)]],choose);
+    for(const left of order)for(const {f:right} of A.neighbors(left.id,weights).slice(0,3)){
+      const key=[left.id,right.id].sort().join();
+      if(!visible.has(key))path(left,right,blue,1,.14);
+      visible.add(key);
+    }
+    for(const {source,f,d,added} of edges){
+      const line=path(source,f,tone(source.id),width(d),Math.max(.42,.93-+s.ringK*.012))
+        .attr("data-chord",source.id+"-"+f.id).attr("data-distance",d);
+      const hit=line.clone().attr("data-chord",null).attr("stroke-width",10).attr("opacity",0).attr("pointer-events","stroke");
+      const left=source===u?u:f,right=source===u?f:v;
+      target(hit.attr("class","near-edge"),left.id+" × "+right.id,[[ringTitle()+"差异",num(d,4)]],
+        ()=>keep({fam:left.id,fam2:right.id,titleId:left===u?s.titleId:""}));
+      if(added){
+        const [x,y,theta]=pt(f,R-9);
+        grid(g,x-3*Math.sin(theta),y+3*Math.cos(theta),x+3*Math.sin(theta),y-3*Math.cos(theta),tone(source.id),2);
       }
     }
-    const [u, v] = chosen();
-    const line = g
-      .append("path")
-      .attr("d", curve(u, v))
-      .attr("stroke", "url(#ab)")
-      .attr("stroke-width", 2)
-      .attr("fill", "none")
-      .attr("stroke-dasharray", "5 5");
+    const distance=ringDistance(s.ringDim);
+    const [ax,ay]=pt(u),[bx,by]=pt(v);
+    gradient.attr("gradientUnits","userSpaceOnUse").attr("x1",ax).attr("y1",ay).attr("x2",bx).attr("y2",by);
+    const main=path(u,v,"url(#ab)",width(distance),1).attr("data-chord","pair").attr("data-distance",distance);
+    target(main.clone().attr("data-chord",null).attr("class","pair-edge").attr("opacity",0).attr("pointer-events","stroke").attr("stroke-width",10),
+      u.id+" × "+v.id,[[ringTitle()+"差异",num(distance,4)]],ringCompare,"查看两族分布");
     const glow = g.append("g").attr("pointer-events", "none");
     order.forEach((f, i) => {
       const [x, y, theta] = pt(f),
         highlight = tone(f.id),
         color = highlight || show.get(f.id) || soft;
       const node = g.append("g").attr("data-id", f.id).attr("data-type", f.type);
-      const [px, py] = pt(f, R + 12 + r * 0.059);
+      const [px, py] = pt(f, r*.813);
       const hit = node.append("g").attr("transform", `translate(${cx},${cy})`);
       hit
         .append("path")
@@ -216,22 +282,29 @@
             .endAngle(((i + 0.5) * Math.PI * 2) / F.length)(),
         )
         .attr("fill", "transparent");
-      const bar = node.append("g").attr("transform", `translate(${px},${py}) rotate(${(theta * 180) / Math.PI})`);
-      glyph(bar, f, Math.max(11, r * 0.113), highlight || palette[families.indexOf(f.type) % 6]);
-      point(node, x, y, highlight ? 5 : show.has(f.id) ? 3.5 : 2.1, color);
-      const [lx, ly] = pt(f, r * 0.963);
-      if (r > 195 || highlight || i % 2 === 0)
-        txt(node, lx, ly, f.id, color, "middle", Math.max(9, Math.min(17, r * 0.048)), highlight ? 700 : 500).attr(
-          "transform",
-          `rotate(${(theta * 180) / Math.PI + (Math.cos(theta) < 0 ? 180 : 0)} ${lx} ${ly})`,
-        );
+      const bar = node.append("g").attr("transform", `translate(${px},${py}) rotate(${theta * 180 / Math.PI + 90})`);
+      glyph(bar, f, r*.122, highlight || palette[families.indexOf(f.type) % 6]);
+      const dot=point(node,x,y,highlight?5:show.has(f.id)?3.5:2.1,color);
+      if(common.has(f.id))dot.attr("data-common",f.id).attr("fill","var(--bg)").attr("stroke",ink).attr("stroke-width",1.35);
+      const [lx, ly] = pt(f, r * .963);
+      if (r > 195 || highlight || i % 2 === 0) {
+        // 职位编号贴着各自的分布横排，仅翻正下半圈文字，柱图仍朝外。
+        const deg=theta*180/Math.PI+90+(Math.sin(theta)>0?180:0);
+        const tag=node.append("g").attr("transform",`translate(${lx},${ly}) rotate(${deg})`)
+          .attr("pointer-events","none");
+        const size=Math.max(8.4,Math.min(17,r*.044));
+        if(highlight)tag.append("rect").attr("x",-1.2*size).attr("y",-.72*size)
+          .attr("width",2.4*size).attr("height",1.44*size).attr("rx",.24*size).attr("fill",highlight);
+        const code=txt(tag,0,0,f.id,color,"middle",size,highlight||show.has(f.id)?700:500);
+        if(highlight)code.style("fill","var(--bg)");
+      }
       target(
         node,
         f.label,
         [
           ["类型", f.type],
           ["月薪中位数", num(JOBVIS_JOBS_PROFILE.families[f.id].sal[1]) + " 千元"],
-          ["最近职位族", A.neighbors(f.id, weights)[0].f.id],
+          ["最近职位族 · "+ringTitle(), near(f.id)[0].f.id],
         ],
         action(f.id), Studio.pickHint(f.id),
       );
@@ -239,7 +312,7 @@
         .on("pointerenter.highlight focus.highlight", () => {
           inspectTower(f);
           glow.selectAll("*").remove();
-          const neighbors = A.neighbors(f.id, weights).slice(0, 5);
+          const neighbors = near(f.id);
           const connected = new Set([f.id, ...neighbors.map((d) => d.f.id)]);
           g.classed("tracing", true);
           g.selectAll("g[data-id]")
@@ -249,13 +322,13 @@
             .classed("neighbor", function () {
               return connected.has(this.dataset.id);
             });
-          for (const { f: other } of neighbors)
+          for (const { f: other,d } of neighbors)
             glow
               .append("path")
               .attr("d", curve(f, other))
               .attr("stroke", ink)
-              .attr("stroke-width", 1.4)
-              .attr("fill", "none");
+              .attr("stroke-width", width(d))
+              .attr("opacity",.65).attr("fill", "none");
         })
         .on("pointerleave.highlight blur.highlight", () => {
           inspectTower();
@@ -320,29 +393,16 @@
     if (!panel) return;
     const family = f || JV.fam.get(s.slot === "b" ? s.fam2 : s.fam);
     const { edu, exp, n } = getTower(family);
-    const bar = (value, color) =>
-      h(".tower-rail", null, h("i", { style: "width:" + value * 100 + "%;background:" + color }));
-    const rows = d3
-      .range(7)
-      .reverse()
-      .map((i) =>
-        h(
-          ".tower-line",
-          null,
-          h("span", null, JV.EDU[i].replace("学历不限", "不限")),
-          h("b", null, pct(edu[i])),
-          bar(edu[i], blue),
-          bar(exp[i], "var(--lilac)"),
-          h("b", null, pct(exp[i])),
-          h("span", null, JV.EXP[i].replace("经验不限", "不限")),
-        ),
-      );
-    panel.querySelector(".tower-body").replaceChildren(...rows);
+    const series=(values,levels,key)=>h(".vertical-series."+key,null,values.map((value,i)=>
+      h("div",{title:levels[i]+" · "+pct(value,2)},
+        h("span",null,levels[i].replace(/^(学历|经验)不限/,"不限").replace("初中及以下","≤初中").replace("10年以上","≥10年")),
+        h("b",null,pct(value)),h("i",{style:"--v:"+100*value+"%"}))));
+    panel.querySelector(".tower-body").replaceChildren(series(edu,JV.EDU,"edu"),series(exp,JV.EXP,"exp"));
     panel.querySelector(".tower-n").textContent = (f?"预览 ":s.slot.toUpperCase()+" · ") + family.id + " · " + int(n) + " 条";
   }
   function towerDetail() {
     return h(".section.tower-detail",null,
-      h(".row.tower-legend", null, h("b", null, "学历 ←"), h("span.tower-n"), h("b", null, "→ 经验")),
+      h(".row.tower-legend", null, h("b", null, "↑ 学历"), h("span.tower-n"), h("b", null, "↓ 经验")),
       h(".tower-body"));
   }
   Studio.inspectTower = inspectTower;
@@ -505,16 +565,22 @@
     const other = reverse ? s.fam : s.fam2;
     return h(".distance-near",null,
       h("b."+(reverse?"b":"a"),null,ref+" 近邻 → "+(reverse?"A":"B")),
-      h(".neighbor-list",null,A.neighbors(ref,JV.weights()).slice(0,5).map(({f,d})=>
+      h(".neighbor-list",null,near(ref).map(({f,d})=>
         btn([h("b",null,f.id),s.jview==="matrix"?h("span.neighbor-name",null,JV.names.familyAlias(f.id)):null,h("span",null,num(d,4))],
           ()=>keep(reverse?{fam:f.id,titleId:""}:{fam2:f.id}),
           "neighbor-pick"+(f.id===other?(reverse?".a":".b"):""),
           {"data-other":f.id,title:JV.names.family(f.id),"aria-label":"选 "+f.id+" 对照 "+ref+"，差异 "+num(d,4)}))));
   }
+  function openCohire(){set({scene:"cohire",cfocus:"all",cbox:"",cside:"all"});}
   function detailSide() {
     const w = JV.weights(),
       dist = A.pair(A.combine(w).M, s.fam, s.fam2);
     const total=d3.sum(w);
+    if(s.jview==="ring"&&s.ringPanel==="compare")return [
+      ...pair(),...ringHeader(),distribution(),Studio.evidence.preview(),
+      jump("比较两族同一薪档的要求",()=>set({scene:"pay",payView:"profile",profileMode:"pair",
+        crystalReturn:"",previewGate:"",singleStep:"split"})),
+    ];
     const status=h("span.hint",{"aria-live":"polite"},w[4]?"地域受查询段覆盖影响":"地域默认不计入");
     const lines=A.DIMS.map(({key,name,desc},i)=>{
       const raw=A.pair(A.tv[key],s.fam,s.fam2);
@@ -540,8 +606,9 @@
     });
     return [
       ...pair(),
+      ...(s.jview==="ring"?ringHeader():[]),
       h(".section.stack.distance-dims",null,
-        h(".row.distance-stat",null,
+        (s.jview!=="ring"||s.ringDim!=="all")&&h(".row.distance-stat",null,
           h("h3",null,"综合差异度",Studio.question("综合差异度")),
           h("strong.a",null,num(dist,4))),
         h(".weight-line.hint",null,h("span",null,"维度权重"),h("span",null,"加权贡献")),
@@ -572,17 +639,20 @@
                 (matrixOrder) => keep({ matrixOrder }),
               ),
             ]
-          : []),
+          : [select("近邻按什么排",dimensions,s.ringDim,ringDim=>keep({ringDim})),
+            select("近邻数",d3.range(1,F.length).map(i=>[i,"前 "+i+" 名"]),s.ringK,ringK=>keep({ringK})),
+            s.ringDim!=="all"?btn("综合参照",()=>keep({ringBase:s.ringBase==="1"?"0":"1"}),"field"+(s.ringBase==="1"?".active":""),{"aria-pressed":String(s.ringBase==="1"),title:"短横为新增，虚线为退出"}):null]),
       ],
       views: views(),
       legend: matrixOn
         ? s.matrixOrder === "type" ? "点交叉格选两族 · 同色边线为同类型"
           : "按距 "+(s.matrixOrder==="b"?s.fam2:s.fam)+" 由近到远 · 点首行换对照"
-        : "点弦选两族 · 悬停看门槛",
+        : widthKey(),
+      guideExtra:matrixOn?null:h("span.key.ring-guide",null,s.ringBase==="1"&&s.ringDim!=="all"?"短横新增 · 虚线退出":"学历 ←│→ 经验　○ 共同"),
       pointPick:!matrixOn,
       draw: matrixOn ? matrix : ring,
       side: detailSide(),
-      foot:matrixOn ? "悬停近邻预览对应格 · 点选换对照" : nearest(),
+      foot:matrixOn ? btn("企业共招",openCohire,"ra-route") : nearest(),
       more: btn(
         "读图说明",
         () =>
@@ -591,7 +661,7 @@
             h(
               "p",
               null,
-              "弦环按职位类型相邻排列。亮线连接 A 和 B 各自的五个近邻，虚线连接当前两族。点亮线直接比较两端。点近邻会保留参照族，换另一族。圆周位置只用于分组，弦长不表示差异。外圈小条从低到高表示门槛等级，左侧为学历，右侧为经验，条宽对应各自占比。",
+              "弦环按职位类型相邻排列。亮线连接 A 和 B 各自的前 K 名近邻，线越宽差异越大，0.35 及以上用最粗线，渐变线连接当前两族，点它打开两族分布。空心端点为共同近邻。单项下打开综合参照，短横表示新增，淡虚线表示退出。点亮线直接比较两端。点近邻会保留参照族，换另一族。圆周位置只用于分组，弦长不表示差异。外圈沿半径由内到外从不限排到高门槛。面向圆外，左侧为学历，右侧为经验，两边条长均为占比。悬停在侧栏查看各档。",
             ),
             h(
               "p",
@@ -601,7 +671,7 @@
             h(
               "p",
               null,
-              "每个维度的总变差距离等于各档占比差绝对值之和的一半。调节右栏权重并松开滑块，主图与近邻同步更新。贡献条表示该维加权距离占综合差异度的比例。地域受采集范围影响，默认不计入。四维等权时直接使用分析表的结果。原始分布保留有限小数，分项合计可能有末位误差。",
+              "每个维度的总变差距离等于各档占比差绝对值之和的一半。调节右栏权重更新综合距离与综合参照，不改变单项排名。单项由月薪样本精确计数计算，综合仍沿用原口径。贡献条表示该维加权距离占综合差异度的比例。地域受采集范围影响，默认不计入。四维等权时直接使用分析表的结果。原始分布保留有限小数，分项合计可能有末位误差。",
             ),
           ),
         "link",
@@ -610,23 +680,68 @@
   }
   const answerCases = new Map([["63c630be","甲"],["df25af9b","乙"],["4453098d","丙"]]);
 
-  function citySummary(t) {
-    const counts = J.cities.map((city,i) => ({
-      city, n: d3.sum(Object.values(t.segments),seg => seg.cities[i] ?? 0)
-    }));
-    const peak = d3.max(counts, d => d.n);
-    const first = counts.filter(d => d.n === peak);
-    return (first.length > 1 ? first.length + " 城并列" : first[0].city) + " · " + pct(peak / t.n);
+  JV.registerField("titleCities","leaders",v=>v==="leaders"||v==="pair");
+  const byFamily=d3.group(J.titles,t=>t.fam);
+  for(const rows of byFamily.values())rows.sort((a,b)=>b.n-a.n);
+  const familyTitle=id=>{
+    const rows=byFamily.get(id);
+    return rows?.find(t=>t.id===s.titleId)||rows?.[0];
+  };
+  // 城市偏好是族级指标。进入具体编码后回到全段画像，只标出原两城的记录数。
+  function cityFamily(id) {
+    const t=familyTitle(id);
+    if(!t)return {label:"查看 "+id+" 职位晶格",go:()=>set({scene:"crystal",fam:id,crystalLevel:"one",
+      face:"city",faceKey:"",band:"",crystalBands:"",experience:"",qualification:"",titleId:"",titleRef:""})};
+    return {label:"查看 "+id+" 的"+(s.titleId===t.id?"已选":"最高频")+"编码 "+t.id,
+      go:()=>set({scene:"jobs",jview:"titles",fam:id,titleId:t.id,titleRef:"",titlePay:"median",
+        slot:"a",titleCities:"pair"})};
+  }
+  function cityCounts(t){
+    return J.cities.map((city,i)=>({
+      city,n:d3.sum(Object.values(t.segments),seg=>seg.cities[i]??0)
+    })).sort((x,y)=>y.n-x.n||x.city.localeCompare(y.city));
+  }
+  function citySummary(t,counts=cityCounts(t)) {
+    const peak=counts[0].n, first=counts.filter(d=>d.n===peak);
+    return (first.length>1?first.length+" 城并列":first[0].city)+" · "+pct(peak/t.n);
+  }
+  function cityLinks(t){
+    const counts=cityCounts(t),pair=s.titleCities==="pair";
+    const chosen=pair?[s.city,s.city2].map(id=>counts.find(d=>d.city===id)):counts.filter(d=>d.n).slice(0,2);
+    const tied=!pair&&counts[1].n===counts[2]?.n;
+    return [
+      val("记录最多的城市",citySummary(t,counts)),
+      chosen.length===2&&btn([
+        h("span",null,pair?"所选两城":tied?"并列取两城":"前两城"),
+        ...chosen.map(({city,n},i)=>h("span."+(i?"b":"a"),null,city+" · "+int(n)+" 条")),
+        Studio.icon("arrow")],
+        ()=>set({scene:"city",cityView:"core",cityDetail:"preference",city:chosen[0].city,city2:chosen[1].city,
+          titleId:t.id,titleCities:"pair",slot:"a"}),"tp-cities",{
+          "aria-label":"比较 "+chosen[0].city+" 与 "+chosen[1].city+" 的城市偏好",
+          title:(tied?"并列时按城市编码选取。":"")+"按该编码全部 "+int(t.n)+" 条已归族月薪计数。点击查看两城各职位族的校正偏好。"}),
+    ];
+  }
+  function topIndustry(t) {
+    const info=D.titles.find(r=>r.id===t.id);
+    const id=info.top_ind,label=id+" · "+pct(info.top_ind_share);
+    return val("主要行业",JV.ind.has(id)?btn([label,Studio.icon("arrow")],
+      ()=>set({scene:"industry",ind:id,thin:"1",slice:"all",solo:"1",slot:"a",titleId:t.id}),
+      "link.tp-industry",{title:"查看 "+id+" 在全部核心城市中的行业分型，含短期计酬"}):label);
   }
 
   function titles() {
     const geometric = s.titlePay === "gmean",
       amount = (t) => (geometric ? t.gmean : t.sal[1]),
       metric = geometric ? "几何均值" : "中位数";
-    const rows = J.titles,
-      focus = rows.filter((t) => t.fam === s.fam).sort((x, y) => y.n - x.n);
-    const f = focus.find((t) => t.id === s.titleId) || focus[0];
-    const choose = (t) => keep({ fam: t.fam, titleId: t.id });
+    const rows = J.titles, focus = byFamily.get(s.fam)||[];
+    const f = familyTitle(s.fam);
+    const comparison=f&&Studio.titlePair?.(f);
+    const pinned=comparison?.other&&!s.selection;
+    const choose = (t,ev) => {
+      if(!s.selection&&comparison&&(pinned||ev?.shiftKey))return comparison.choose(t);
+      keep({ fam: t.fam, titleId: t.id, titleRef:"" });
+    };
+    const dotTone=t=>pinned?[a,b][comparison.index(t)]:tone(t.fam);
     const examples = Array.from(answerCases, ([id, label]) => {
       const t = rows.find(row => row.id === id);
       return [id, "答卷中的职位" + label + "　" + id + " · " + t.fam];
@@ -652,15 +767,15 @@
       const r = d3.scaleSqrt([0, d3.max(rows, (t) => t.n)], [2 * factor, Math.min(14, w / 60) * factor]);
       const inFrame = (t) =>
         x(amount(t)) >= 50 && x(amount(t)) <= w - 20 && y(t.bachelor) >= 48 && y(t.bachelor) <= H - 57;
-      for (const t of [...rows].sort((p, q) => Number(!!tone(p.fam)) - Number(!!tone(q.fam)))) {
+      for (const t of [...rows].sort((p, q) => Number(!!dotTone(p)) - Number(!!dotTone(q)))) {
         if (!inFrame(t)) continue;
-        const c = tone(t.fam) || blue;
+        const c = dotTone(t) || blue;
         const circle = point(g, x(amount(t)), y(t.bachelor), r(t.n), c)
           .datum({ ...t, median: t.sal[1], type: t.fam })
           .classed("scatter-dot", true)
-          .attr("fill-opacity", tone(t.fam) ? 0.85 : 0.18)
+          .attr("fill-opacity", dotTone(t) ? 0.85 : pinned?0.11:0.18)
           .attr("stroke", c)
-          .attr("stroke-opacity", tone(t.fam) ? 1 : 0.36);
+          .attr("stroke-opacity", dotTone(t) ? 1 : pinned?0.24:0.36);
         target(
           circle,
           t.id + " · " + t.fam,
@@ -673,7 +788,8 @@
             ["几何均值", num(t.gmean, 2) + " 千元"],
             ["报价中点为半千整数倍", pct(t.half / t.n)],
           ],
-          () => choose(t),
+          ev => choose(t,ev),
+          pinned?"点选更换对照职位":"Shift 点选与当前编码对照",
         );
       }
       const data = rows.map((t) => ({ ...t, median: t.sal[1], type: t.fam }));
@@ -691,7 +807,8 @@
         data,
         true,
       );
-      if (f && inFrame(f)) {
+      if (pinned) comparison.marks(g,x,y,r,amount,inFrame);
+      else if (f && inFrame(f)) {
         const xx = x(amount(f)),
           yy = y(f.bachelor);
         point(g, xx, yy, r(f.n) + 4, "none")
@@ -706,6 +823,7 @@
       subtitle: "核心城市月薪　 ·　 " + int(rows.length) + " 个高频职位 · 无技能文本",
       views: views(),
       tools: [
+        comparison&&!s.selection?comparison.trigger:null,
         select(
           "职位薪资统计量",
           [
@@ -717,7 +835,7 @@
         ),
       ],
       draw,
-      side: [
+      side: pinned?comparison.inspector(citySummary):[
         ...pair(),
         ...(f
           ? [
@@ -736,10 +854,10 @@
                 ),
                 Studio.evidence.titleShare(f),
                 val("四分位区间", f.sal[0] + " – " + f.sal[2] + " 千元"),
-                val("主要行业", f.industry),
+                topIndustry(f),
                 val("本科及以上", pct(f.bachelor)),
-                val("记录最多的城市", citySummary(f)),
-                h("p", null, (f.low ? "样本较少。" : "") + "按最常出现的职位组归类。城市占比受采集范围影响。"),
+                ...cityLinks(f),
+                h("p", null, (f.low ? "样本较少。" : "") + "全段已归族月薪，按编码统计。城市记录数受采集影响。"),
                 Studio.reviewLink(f.id),
               ),
               Studio.requirements(f.tower, getTower(JV.fam.get(s.fam2)), false,
@@ -750,7 +868,7 @@
           btn("比较新人机会",()=>set({scene:"check",test:"1"}),"link"),
           btn("比较薪酬门槛",()=>set({scene:"pay",payView:"grid",heat:"share",pfam:"1"}),"link")),
       ],
-      foot:
+      foot: pinned?"保留 "+f.id+" · 点选其他编码更换对照 · Ctrl 多选":
         rows.filter((t) => Number.isInteger(t.sal[1] * 2)).length + " 个职位中位数落在半千刻度 · 拖框或 Ctrl 多选",
       more: btn(
         "查看报价",
@@ -784,6 +902,7 @@
         "link",
       ),
     });
+    if (pinned) comparison.guide();
   }
   function cohire() {
     const all = E.cohire,
@@ -852,7 +971,7 @@
         const dir = xx(t) > w - 120 ? -1 : 1;
         point(mark, xx(t), yy(t), r(t.shared) * factor + 4, "none")
           .attr("stroke", ink)
-          .attr("stroke-width", 2);
+          .attr("stroke-width", 2).attr("data-picked","");
         label(
           mark,
           xx(t) + dir * 12,
@@ -1042,5 +1161,5 @@
       ),
     });
   }
-  Object.assign(Studio, { jobs, cohire, axes, label, point, glyph, tone });
+  Object.assign(Studio, { jobs, cohire, axes, label, point, glyph, tone, cityFamily });
 })();

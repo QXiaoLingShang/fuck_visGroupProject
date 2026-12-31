@@ -6,9 +6,9 @@
 
 用桌面浏览器打开 [app/index.html](app/index.html) 即可离线使用。开发时在项目根目录运行 `uv run --locked python tools/preview_app.py`，访问 `http://127.0.0.1:8852/`。本机服务只提供 `app/`，刷新即重新读取文件。
 
-[视图与操作](docs/design.md) · [企业侧筛查](docs/q5-signals.md) · [具体职位复核](docs/q5-emergence.md) · [行业重叠与企业内部报价](docs/q5-structure.md) · [结果复核](docs/validation.md) · [答卷正文](reports/final/answer.md) · [协作规范](docs/conventions.md)
+[视图与操作](docs/design.md) · [企业侧筛查](docs/q5-signals.md) · [具体职位复核](docs/q5-emergence.md) · [行业重叠与企业内部报价](docs/q5-structure.md) · [结果复核](docs/validation.md) · [课程项目长卷](reports/final/course.md) · [竞赛短卷](reports/final/answer.md) · [协作规范](docs/conventions.md)
 
-从顶栏「视图导航」按五问直接选图，每行左侧为主要证据，右侧为可继续核查的视图。工作台可直接打开[多族组合](app/index.html#scene=jobs&jview=sets)、[城市分面](app/index.html#scene=city&cityView=facets&city=F047&city2=P949&cseg=S2&fam=J44)、[多条件筛查](app/index.html#scene=check&test=6)和[报价口径对照](app/index.html#scene=check&test=7&spec=no_industry)。[图形实验室](app/prototypes/gallery.html)保留独立的图形示例，组内选型依据见[选型笔记](docs/visual-references.md)。
+顶栏「视图导航」每问保留两张图，其他核查随当前专题展开。月薪分布可切换职位族、城市和行业，薪酬剖面可从单档拆分连续进入跨档追踪和抽出组合。工作台可直接打开[多族组合](app/index.html#scene=jobs&jview=sets)、[职位偏好的两城对照](app/index.html#scene=city&cityView=facets&city=F047&city2=P949&cseg=S2&fam=J45)、[多条件筛查](app/index.html#scene=check&test=6)和[报价口径对照](app/index.html#scene=check&test=7&spec=no_industry)。
 
 ## 开发与验证
 
@@ -47,7 +47,7 @@ uv run --locked python tools/build_answer_figs.py
 uv run --locked python tools/build_answer.py --preview
 ```
 
-每题使用一张工作台截图和一张统计图。上面的命令沿用已保存的截图。若改动了工作台视图，先按[答卷图表复核](docs/validation.md#答卷图表复核)更新截图。
+竞赛短卷的每题使用一幅系统视图和一幅统计图。课程长卷在 reports/final/course.md 中另列分析流程、数据处理与案例。上面的命令沿用已保存的截图。若改动了工作台视图，先按[答卷图表复核](docs/validation.md#答卷图表复核)更新截图。
 
 预览件生成在 `build/preview/`。省略 `--preview` 会写入并覆盖 `deliverables/final/` 中的答卷和单文件系统，先确认本机组员配置及需要保留的表头内容。代表图独立维护。
 
@@ -64,7 +64,7 @@ uv run --locked python tools/build_answer.py --preview
 ## 目录
 
 ```
-app/                 正式入口、前端源码、导出数据、字体及独立实验原型
+app/                 正式入口、前端源码、导出数据、字体和本地资源
 analysis/            分析管线，00~27 按编号顺序运行
   common.py            取数、薪酬折算、过滤规则、图表样式
   enrich.py            假设 H1~H3、采集批次、职位族；load_enriched() 是行级数据的入口
@@ -79,7 +79,7 @@ reports/stage1/      第一阶段文档的文稿（sections/）与配图（figs/
 reports/final/       最终答卷文稿与配图
 tools/               构建、检查与补充导出入口，exports/ 按主题拆分
 tests/               边界、真实数据和浏览器回归
-docs/                成果摘要、路线图、约定、课程与竞赛要求、参考作品截图
+docs/                成果摘要、路线图、约定、课程与竞赛要求
 build/               本地预览、核对基线和历史归档（不入库）
 deliverables/        正式提交件，含姓名学号（不入库）
 ```

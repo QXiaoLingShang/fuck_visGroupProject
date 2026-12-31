@@ -10,7 +10,7 @@ async page => {
     await page.goto(root+"#"+hash);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
     assert(!errors.length,"视图错误");
-    const charts=hash.includes("cityView=facets") ? [".facet-overview > svg",".facet-comparison > svg"] : [".detail-plot > svg"];
+    const charts=[".detail-plot > svg"];
     for(const chart of charts) await page.locator(chart).waitFor({timeout:3500});
   };
   const shot=async name=>{
@@ -90,34 +90,50 @@ async page => {
     await shot("light-sets");
     await visit(city);
     await shot("city");
-    assert(await page.evaluate(()=>{
-      const box=sel=>document.querySelector(sel).getBoundingClientRect();
-      return box(".facet-overview").width>innerWidth*.9 && box(".facet-comparison").right<box(".inspector").left &&
-        box(".facet-overview").bottom<=box(".inspector").top;
-    }),"城市全宽分面与下方两城读数未分区");
+    assert(await page.locator(".detail-plot>svg").count()===1&&!await page.getByRole("button",{name:"城市分面"}).count(),"城市偏好只有一个矩阵入口");
+    const columns=()=>page.locator('[data-family-col]').evaluateAll(els=>els.map(n=>n.getAttribute("transform")).join());
+    const readPoints=()=>page.locator("[data-point]").evaluateAll(els=>els.map(e=>[e.dataset.point,+e.dataset.top,+e.dataset.bottom]));
+    const baseColumns=await columns(),original=await readPoints();
+    const align=page.locator("[data-align]");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await align.click();
+    assert(await page.evaluate(()=>document.getAnimations().some(a=>a.effect.target?.hasAttribute("data-point"))),"对齐缺少平移动画");
+    const shifted=await readPoints();
+    assert(shifted.length===21&&await columns()===baseColumns&&shifted.every(([id,p,q],i)=>{
+      const [key,x,y]=original[i];
+      return id===key&&p===shifted[0][1]&&Math.abs((p-q)-(x-y))<1e-6;
+    }),"对齐改变列位置或两城间距");
+    assert(await page.locator('[data-gap="J45"]').evaluate(el=>el.textContent.includes("3.77×")),"对齐方向应为 B / A");
+    await page.reload();await align.waitFor();
+    assert(await page.evaluate(()=>JV.state.cityAligned==="1"),"对齐后刷新丢失");
+    await page.emulateMedia({reducedMotion:"reduce"});await align.click();
+    assert(JSON.stringify(await readPoints())===JSON.stringify(original)&&!await page.evaluate(()=>document.getAnimations().some(a=>a.effect.target?.hasAttribute("data-point"))),"还原与减少动态效果");
+    await click("收起对照");
+    assert(await columns()===baseColumns&&!await page.locator("[data-gap]").count(),"收起仅改变纵向布局");
+    await click("展开两城");
+    await select("查询段","all");await click("收起对照");await click("展开两城");await page.reload();
+    await page.locator("[data-gap]").first().waitFor();
+    assert(await page.locator("[data-family-col]").count()===51&&await page.evaluate(()=>JV.state.cseg==="all"),"全部职位族书签");
     await visit("scene=city&cityView=facets&city=F047&city2=B170&fam=J44");
-    const partner=await page.getByLabel("城市 B",{exact:true}).inputValue();
-    await click("职位偏好");
-    assert(await page.evaluate(p=>JV.state.city2===p && JV.state.cseg==="S2" && JV.state.fam==="J44",partner),
-      "进入偏好矩阵需保留实际同组城市与查询段");
+    assert(!await page.locator("[data-gap]").count()&&await page.evaluate(()=>JV.state.city2==="B170"&&JV.state.cseg==="S2"),"旧书签按族定位主段，跨组保留原城市且不计算比值");
     await visit(city);
-    assert(await page.locator(".city-skyline").count()===10,"S2 已采城市数");
+    assert(await page.locator("[data-place]").count()===10,"S2 已采城市数");
     assert((await text(".inspector")).includes("1.586") && (await text(".inspector")).includes("1.465"),"分城主段区位熵");
-    await page.locator('[data-city="F379"] .compare-city').click();
+    await page.locator('[data-rowpick="F379"]').click();
     assert(await page.getByLabel("城市 B",{exact:true}).inputValue()==="F379" &&
       await page.getByLabel("城市 A",{exact:true}).inputValue()==="F047","点菱形仅换同组对照城");
     await visit(city);
     await page.locator(".largest-gap").click();
     assert(await page.getByLabel("定位职位族").inputValue()==="J45","最大分歧直达可比列");
     await visit(city);
-    await page.locator('[data-city="F047"] [data-id="J45"]').hover();
+    await page.locator('[data-matrix="F047-J45"]').hover();
     assert((await text(".facet-current")).includes("J45 ·"),"跨城市联动");
-    await page.locator('[data-city="B170"] [data-id="J44"]').click();
-    assert(await page.locator('select[aria-label="城市 B"]').evaluate(e=>e.selectedOptions[0].textContent.includes("G2")),"同组配对");
-    await page.locator('[data-city="K115"] [data-id="J44"]').click({modifiers:["Shift"]});
+    await page.locator('[data-matrix="B170-J44"]').click();
+    assert(await page.locator('select[aria-label="城市 B"]').evaluate(e=>!e.value&&[...e.options].slice(1).every(o=>o.textContent.includes("G2"))),"跨组后仅列同组对照候选");
+    await page.locator('[data-matrix="K115-J44"]').click({modifiers:["Shift"]});
     assert(await page.getByLabel("城市 B",{exact:true}).inputValue()==="K115","指定同组对照");
     await visit(city);
-    await page.locator('[data-city="F047"] [data-id="J51"]').click();
+    await page.locator('[data-matrix="F047-J51"]').click();
     assert((await text(".inspector")).includes("低覆盖"),"低覆盖不补零");
     await click("显示小样本");
     assert((await text(".inspector")).includes("1.26*") && (await text(".inspector")).includes("低覆盖"),"只补观察到的小样本");
@@ -125,7 +141,7 @@ async page => {
     await visit(city+"&skin=alabaster");
     await select("查询段","S3");
     await shot("light-city");
-    assert(await page.locator(".city-skyline").count()===9 && (await text(".detail-plot")).includes("S3 未采集"),"S3 采集覆盖");
+    assert(await page.locator("[data-place]").count()===9 && (await text(".foot")).includes("S3 未采集"),"S3 采集覆盖");
     await visit(city);
     await page.locator(".inspector .jump").click();
     assert(await page.evaluate(()=>JV.state.within==="a" && JV.state.filter.split(",")[4]==="2"),"市场探索保留主段");
@@ -142,13 +158,12 @@ async page => {
     for (const [key,path] of [["phone-city",city],["phone-sets",sets]]){
       await visit(path);await shot(key);
       if(key==="phone-city") assert(await page.evaluate(()=>{
-        const rows=[...document.querySelectorAll(".family-focus")];
-        return rows.length===JOBVIS_PAY_CITY.lq.columns.S2.length &&
-          [...document.querySelectorAll(".city-skyline,.family-focus")].every(node=>{
-            const b=node.getBoundingClientRect();
-            return b.left>=0 && b.width>0 && b.right<=innerWidth;
-          });
-      }),"窄屏城市列不完整");
+        const chart=document.querySelector(".detail-plot"),axis=document.querySelector("[data-city-axis]"),focus=document.querySelector("[data-focus-band]");
+        const box=n=>n.getBoundingClientRect();
+        const cols=[...chart.querySelectorAll("[data-gap]")];
+        return cols.length===JOBVIS_PAY_CITY.lq.columns.S2.length&&cols.every(n=>box(n).width>0)&&
+          box(axis).left>=0&&box(focus).left>=box(axis).right-1&&box(focus).right<=box(chart).right+1;
+      }),"窄屏选中列与固定城市轴应同时可见");
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"页面溢出 "+key);
     }
     await page.setViewportSize({width:1366,height:768});

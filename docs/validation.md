@@ -89,25 +89,18 @@ playwright-cli -s=atlas-validation close
 
 检查返回的 `errors` 为空且没有断言报错。脚本覆盖无效参数、空筛选、低权重、无共同层、书签、后退和不同屏宽下的视图。人工再检查长标签、拖框、缩放、键盘焦点和减少动态效果设置。刷新后若仍是旧界面，关闭隔离会话再重开。
 
-### 图形实验室
-
-独立原型的检查使用同一个本地服务。测试脚本核对月薪阈值与小样本、共招合计、平行坐标轴范围及刷选、分面与城市的对应关系、模型顺序反转和缺失状态。截图存入 `output/playwright/`，供检查文字碰撞和图形辨识度。
-
-```bash
-playwright-cli -s=atlas-gallery open http://127.0.0.1:8852/prototypes/gallery.html --browser=chrome
-playwright-cli -s=atlas-gallery run-code --filename=tests/gallery.js
-playwright-cli -s=atlas-gallery close
-```
-
 ### 工作台联动视图
 
-在正式入口运行以下检查。`tests/workspace.js` 检查五问与全部入口同屏、行业主视图与图旁核查、图例切换 A/B、亮线选对后进入共招、矩阵近邻预览对称格、权重调节与全零防护、报价图下表格联动、从具体职位到新人机会、编码往返、各段未达 S2 门槛时保留原编码及学历和经验各行区间，验证旧相似图链接按指定参照族进入差异矩阵，核对首行距离单调递增，检查旧敏感性书签进入完整口径对照。`tests/selection.js` 检查图例与图形选组、单看读数、刷新恢复、Shift 追加、Esc 退出待选、同组城市限制、成对样本与窄屏点选。`tests/details.js` 另按企业逐族取城市集合与城市查询段集合的交集，独立核对多族分组和三种共招范围。检查组合下钻与刷新、城市宽屏分区与窄屏换行、菱形换对照、最大分歧定位、同组对照带入偏好矩阵、低覆盖补充、切段和分城月薪链接。`tests/compare.js` 检查轴上刷选、精确范围输入、书签恢复、旧门槛链接、切换门槛后的交集与排序、市场月薪标线、共同可比族位次、跨口径追踪、基准重抽、缺席职位族和后续核查入口。
+`tests/profiles.js` 同时适用于源码和离线单文件。它检查月薪换组、晶格下钻、跨维度多选与返回、未选条件和经验不限的区别、剖面单击防误触与双击确认、三步与交换左右、空组合、剖面与矩阵换档、近邻与侧栏独立切换、查询段同段配对和换序、行业逐块贡献与临时扣除以及窄屏布局。
+
+在正式入口运行以下检查。`tests/workspace.js` 检查五问各两个入口同屏、行业主视图与图旁核查、图例切换 A/B、亮线选对后进入共招、矩阵近邻预览对称格、权重调节与全零防护、报价图下表格联动、从具体职位到新人机会、编码往返、各段未达 S2 门槛时保留原编码及学历和经验各行区间，验证旧相似图链接按指定参照族进入差异矩阵，核对首行距离单调递增，检查旧敏感性书签进入完整口径对照。`tests/selection.js` 检查图例与图形选组、单看读数、刷新恢复、Shift 追加、Esc 退出待选、同组城市限制、成对样本与窄屏点选。`tests/details.js` 另按企业逐族取城市集合与城市查询段集合的交集，独立核对多族分组和三种共招范围。检查组合下钻与刷新、职位偏好共用列序与窄屏固定轴、菱形换对照、最大分歧定位、对齐前后间距与还原、旧链接和全部职位族刷新、低覆盖补充、切段和分城月薪链接。`tests/compare.js` 检查轴上刷选、精确范围输入、书签恢复、旧门槛链接、切换门槛后的交集与排序、市场月薪标线、共同可比族位次、跨口径追踪、基准重抽、缺席职位族和后续核查入口。
 
 ```bash
 playwright-cli -s=atlas-trial open http://127.0.0.1:8852/index.html --browser=chrome
 playwright-cli -s=atlas-trial run-code --filename=tests/details.js
 playwright-cli -s=atlas-trial run-code --filename=tests/compare.js
 playwright-cli -s=atlas-trial run-code --filename=tests/workspace.js
+playwright-cli -s=atlas-trial run-code --filename=tests/profiles.js
 playwright-cli -s=atlas-trial run-code --filename=tests/selection.js
 playwright-cli -s=atlas-trial close
 ```

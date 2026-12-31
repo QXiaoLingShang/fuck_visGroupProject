@@ -4,6 +4,7 @@
   const {s,h,btn,select,int,num,pct,grid,txt,point,axes,target,screen,open,item,
     set,keep,val,jump,indViews,indPair,soft,ink,blue,a,b} = Studio;
   const data = JOBVIS_STRUCTURE;
+  JV.registerField("omitCommon","",id=>!id||JV.fam.has(id));
   const section = (name,...body)=>h(".section.stack",null,h("h3",null,name),body);
   const gap = n=>Number.isFinite(n) ? (n>0?"+":"")+pct(n) : "—";
   const pairId = (x,y)=>[x,y].sort().join("|");
@@ -15,12 +16,13 @@
 
   // 每块先求交集，再平均。直接取两边跨块平均值的较小者会高估重叠。
   function decompose(left,right,scope) {
-    const rows = new Map();
+    const rows = new Map(), parts=[];
     let weight = 0;
-    for (const [segment, block] of data.blocks) {
+    for (const [index, [segment, block]] of data.blocks.entries()) {
       if ((scope==="S2" && segment!==scope) || !block[left] || !block[right]) continue;
       const [na,x]=block[left], [nb,y]=block[right], w=Math.min(na,nb);
       weight += w;
+      parts.push({city:data.blockCities[index],segment,w,x,y});
       for (const id of new Set([...Object.keys(x),...Object.keys(y)])) {
         const row=rows.get(id) || {id,l:0,r:0,common:0};
         const u=x[id]||0, v=y[id]||0;
@@ -30,10 +32,38 @@
         rows.set(id,row);
       }
     }
-    return Array.from(rows.values(),t=>({
+    return {parts,weight,rows:Array.from(rows.values(),t=>({
       id:t.id,l:t.l/weight,r:t.r/weight,common:t.common/weight,
       diff:Math.abs(t.l-t.r)/weight,special:data.specialty[scope][t.id].value
-    }));
+    }))};
+  }
+
+  function contribution(selected,parts,weight){
+    const details=h("details.share-breakdown",null,
+      h("summary",null,"贡献的共同份额 "+pct(selected.common,2)+" · 逐块核对"));
+    const rows=h(".share-rows");
+    const draw=byCity=>{
+      const sorted=parts.slice().sort((u,v)=>byCity?u.city.localeCompare(v.city)||u.segment.localeCompare(v.segment):
+        u.segment.localeCompare(v.segment)||u.city.localeCompare(v.city));
+      rows.replaceChildren();
+      for(const {city,segment,w,x,y} of sorted){
+        const u=x[selected.id]||0,v=y[selected.id]||0,common=Math.min(u,v);
+        const part=common*w/weight;
+        const strip=(value,tone)=>h("i",null,h("b",{style:"width:"+100*value+"%;background:"+tone}));
+        rows.append(h(".share-block",{"data-contribution":part,
+          title:"A "+pct(u,2)+" · B "+pct(v,2)+" · 块内较小份额 "+pct(common,2)},
+          h("span",null,city+" "+segment),h(".share-meter-pair",null,strip(u,a),strip(v,b)),
+          h("span",null,int(w)),h("b",null,pct(part,2))));
+      }
+    };
+    const sort=Studio.tabs([["segment","按查询段"],["city","按城市"]],"segment",key=>{
+      sort.querySelectorAll("button").forEach((el,i)=>el.setAttribute("aria-pressed",String(i===+(key==="city"))));
+      draw(key==="city");
+    });
+    draw(false);
+    details.append(sort,h("p",null,"每块取 A、B 较小的份额，乘块权重占比。贡献之和为扣除前的共同份额。"),
+      h(".share-block",null,["城市与段","A / B 份额","权重","贡献"].map(t=>h("span",null,t))),rows);
+    return details;
   }
 
   function related(left) {
@@ -93,16 +123,21 @@
       shown.forEach((r,i)=>{
         const y=top+(i+.5)*step, active=r.id===s.fam;
         const row=g.append("g").attr("class","share-row").attr("data-family",r.id);
+        const removed=active && r.id===s.omitCommon && r.common>0;
+        if(removed) row.attr("data-removed","true");
         if (active && pinned) grid(g,0,y-step*.5,w,y-step*.5);
         row.append("rect").attr("y",y-step*.47).attr("width",w).attr("height",step*.94)
           .attr("fill",active?"var(--wash)":"transparent").attr("rx",4);
         txt(row,mid,y,r.id,active?a:ink,"middle",small?12:15,650);
         for (const dir of [-1,1]) {
           const base=mid+dir*gutter, total=dir<0?r.l:r.r, tone=dir<0?a:b;
-          for(const [v,opacity] of [[total,.26],[r.common,1]]) {
-            row.append("rect").attr("x",dir<0?base-scale(v):base).attr("y",y-bar/2)
+          for(const [v,opacity] of [[total,.26],[r.common,removed?.06:1]]) {
+            row.append("rect").attr("data-common-bar",opacity===.26?null:r.id+":"+dir)
+              .attr("x",dir<0?base-scale(v):base).attr("y",y-bar/2)
               .attr("width",scale(v)).attr("height",bar).attr("fill",tone).attr("opacity",opacity);
           }
+          if(removed)row.append("rect").attr("x",dir<0?base-scale(r.common):base).attr("y",y-bar/2)
+            .attr("width",scale(r.common)).attr("height",bar).attr("fill","none").attr("stroke",tone).attr("stroke-dasharray","4 3");
           txt(row,base+dir*(scale(total)+5),y,pct(total,1),active?tone:soft,dir<0?"end":"start",small?10:13);
         }
         target(row,familyName(r.id),[[left,pct(r.l,2)],[right,pct(r.r,2)],
@@ -127,10 +162,12 @@
   function sharing() {
     const left=s.ind||"CbBLwi", right=s.ind2;
     const stat=data.pairs[s.sharedScope][pairId(left,right)];
-    const rows=stat?decompose(left,right,s.sharedScope).sort((u,v)=>
-      v[s.shareSort]-u[s.shareSort] || v.common-u.common || u.id.localeCompare(v.id)):[];
+    const result=stat?decompose(left,right,s.sharedScope):{rows:[]};
+    const rows=result.rows.sort((u,v)=>
+      v[s.shareSort]-u[s.shareSort] || v.common-u.common || u.id.localeCompare(v.id));
     const [blocks,weight,overlap,actual,base,adjusted,hits]=stat||[];
     const selected=rows.find(r=>r.id===s.fam);
+    const removed=selected?.common>0 && s.omitCommon===s.fam;
     const weak=blocks<5 || weight<300;
     const width=n=>100*n/Math.max(1,actual,base,adjusted);
     const choices=rows.map(t=>[t.id,JV.names.family(t.id),familyName(t.id)]);
@@ -145,6 +182,9 @@
         ...(stat?[
           section("职位族重叠度",
             h(".row",null,h("strong.overlap-total",null,pct(overlap)),h("span",null,"共同权重 "+int(weight))),
+            selected?.common>0?h(".row",null,btn(removed?"恢复 "+s.fam:"扣除 "+s.fam,()=>keep({omitCommon:removed?"":s.fam}),"field",{"aria-pressed":String(removed)}),
+              h("b.a",{"data-residual":""},removed?"余 "+pct(d3.sum(rows,t=>t===selected?0:t.common)):"看其余共同份额")):null,
+            removed?h("p",null,"仅扣除此族的共同份额，原分母和权重不变。同码复现仍看全部编码。"):null,
             weak?h("p.caution",null,"共同范围较小，仅供探索。"):null),
           section("同码复现",
             val("实际 · "+hits+" 个块有复现",int(actual)+" 次"),
@@ -152,7 +192,7 @@
               [base,adjusted].map(t=>h("b",{style:"left:"+width(t)+"%"}))),
             h("p",null,"随机预期 "+num(base)+" 次　·　",h("span.b",null,"控制编码数 "+num(adjusted)+" 次"))),
           section("职位族",select("重叠职位族",choices,s.fam,id=>set({fam:id,titleId:""})),
-            selected?val("贡献的共同份额",pct(selected.common,2)):null,
+            selected?contribution(selected,result.parts,result.weight):null,
             specialty(s.fam,s.sharedScope))
         ]:[h("p",null,"每个共同块须双方各有至少 10 家可归族企业。换一组行业或查看全段。")])],
       foot:h(".row",null,h("span",null,"点选职位族 · 招聘交集不代表人才流动"),h("span.share-pages")),

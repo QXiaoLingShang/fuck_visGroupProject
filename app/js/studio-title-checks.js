@@ -20,7 +20,8 @@
     if (id && !index.has(id)) return h("p",null,id+" 在 S2 月薪样本中未达到 30 家企业的复核门槛。");
     if (!id && !canReviewFamily()) return h("p",null,s.fam+" 暂无符合 S2 复核条件的主族编码。");
     const title=id ? "核对 S2 同条件报价" : "查看 "+s.fam+" 具体职位 · S2";
-    return btn([title,Studio.icon("arrow")],()=>reviewFamily(id),"link.review-link");
+    return btn([title,Studio.icon("arrow")],()=>reviewFamily(id),"link.review-link",
+      {title:"改用 S2 全部月薪，包含未归族记录，按同一编码核查企业报价"});
   }
   function method(t) {
     open("具体职位复核口径",

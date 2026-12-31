@@ -1,0 +1,30 @@
+#studio .rb-city-tabs{width:auto;flex:1;gap:1.35vw}
+#studio .rb-city-tabs+.hint{display:none}
+#studio .industry-tabs .rb-conditional{margin-left:auto;font-size:var(--small)}
+#studio .cc-near.rb-near{display:grid;grid-template-columns:max-content 1fr;gap:1.2em;align-items:center}
+#studio .rb-near h3{font:500 var(--small)/1.4 var(--ui)}
+#studio .cc-near.rb-near button{display:grid;gap:.26em;justify-items:center}
+#studio .cc-prefs .cc-fam{padding:0 .6em;border-radius:4px;grid-template-columns:3.1em repeat(2,minmax(0,1fr))}
+#studio .cc-jobs .rb-shared{background:var(--wash)}
+#studio .cc-jobs .rb-shared>span:first-child{font-weight:700}
+#studio .cc-jobs button:hover,#studio .cc-sector:hover{box-shadow:inset 0 0 0 1px var(--a)}
+#studio .cc-prefs .cc-rule{height:.55em}
+#studio .cc-sectors{padding-block:1.6vh .6vh}
+#studio .cc-sector-list{display:grid;gap:.62vh}
+#studio .rb-types{display:grid;grid-template-columns:1fr 1fr;position:relative;align-items:end;gap:.8em;line-height:1.5}
+#studio .rb-types>div:nth-child(2){text-align:right}
+#studio .rb-types span{font-size:var(--small)}
+#studio .rb-types b{display:block;font:600 clamp(23px,min(3.7vh,2.65vw),50px)/1.3 var(--serif)}
+#studio .rb-types>small{position:absolute;bottom:.7em;width:100%;text-align:center;font-size:var(--small);color:var(--soft)}
+#studio .rb-types div small{display:block;color:var(--soft);font-size:var(--small)}
+#studio .rb-types span{font-weight:650;font-size:1.12em}
+#studio .rb-mix{flex:1;gap:1vh}
+#studio .rb-mix-row{display:grid;grid-template-columns:5.5em 1fr 3.5em 3.5em;align-items:center;gap:.65em;font-size:var(--small);min-height:2em}
+#studio .rb-mix-row:not(:has(.b)){grid-template-columns:5.5em 1fr 3.5em}
+#studio .inspector:has(.cc-prefs){padding-bottom:calc(1vh - 1px)}
+#studio .rb-mix-row b{text-align:right;font-weight:600}
+#studio .rb-mix-meter{display:flex;flex-direction:column;align-items:flex-start;gap:.25em}
+#studio .rb-mix-meter i{height:.5em;background:currentColor;border-radius:0 1px 1px 0}
+#studio .industry-spread .type-line[aria-pressed=true]{background:var(--wash);box-shadow:inset 2px 0 0 var(--a)}
+#studio .inspector:has(.rb-mix){gap:clamp(9px,2vh,24px)}
+#studio .inspector:has(.rb-mix) .industry-spread {gap:clamp(6px,1.4vh,20px)}

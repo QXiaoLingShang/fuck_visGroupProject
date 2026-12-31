@@ -1,0 +1,167 @@
+/* 弦环外圈按径向排列，侧栏用固定刻度精读。 */
+.chart-guide:has(.ring-guide) .encoding {column-gap:.56em}
+.ring-guide {font-size:.94em}
+.chord-key,.chord-key span {display:inline-flex;align-items:center;gap:.5em;white-space:nowrap}
+.chord-key i {width:1.55em;display:inline-block;background:var(--a);border-radius:6px}
+#studio .inspector:has(.tower-detail) .tower-body {display:grid;gap:3px;margin-top:5px}
+.vertical-series {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;font-size:clamp(10px,.83vw,15px);text-align:center}
+.vertical-series>div {display:flex;flex-direction:column;align-items:center;justify-content:end;line-height:1.4}
+.vertical-series.exp>div {flex-direction:column-reverse}
+.vertical-series i {width:54%;height:clamp(32px,5.1vh,65px);display:flex;align-items:end;background:var(--wash)}
+.vertical-series i:before {content:"";width:100%;height:var(--v);background:var(--blue)}
+.vertical-series.exp i {align-items:start}
+.vertical-series.exp i:before {background:var(--lilac)}
+.vertical-series b {font-weight:550}
+.vertical-series span {color:var(--soft)}
+/* 月薪档既是图例也是选择器。 */
+.salary-key {flex:1;display:grid;gap:7px;min-width:0}
+@media(min-width:981px){
+  #studio .chart-guide:has(.salary-key) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+  #studio .chart-guide .salary-key {display:contents}
+  .salary-key .salary-bands {grid-row:1;grid-column:1}
+  .salary-key .profile-key {grid-row:2;grid-column:1/-1;min-height:2em;align-content:center}
+  .chart-guide:has(.salary-key) .zoom-controls {grid-row:1;grid-column:2}
+  .profile-key .split-scale {gap:.38em}
+}
+@media(min-width:981px) and (max-width:1210px){
+  .salary-key .profile-key {min-height:4em}
+  .profile-key .split-scale {flex-basis:85%}
+}
+.salary-bands {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+.salary-bands button {background:var(--band);font-weight:600;font-size:clamp(10px,.83vw,14px);padding:5px 0;border-radius:3px;white-space:nowrap}
+.salary-bands button[aria-pressed=true] {outline:2px solid var(--ink);outline-offset:1px;z-index:1}
+.salary-bands button:hover {box-shadow:inset 0 0 0 2px var(--bg)}
+.profile-key,.split-scale,.profile-steps {display:flex;align-items:center;gap:.65em;flex-wrap:wrap}
+.profile-key {justify-content:space-between;font-size:clamp(10px,.8vw,14px);gap:5px}
+.split-scale {gap:.5em}
+.profile-key .key {gap:.18em}
+.profile-focus .field:first-child {flex:1;min-width:0}
+.profile-focus button,.profile-steps button {flex:none}
+.plot [data-layer].preview {stroke:var(--ink);stroke-width:.75;opacity:1}
+.profile-table button.preview {outline:2px solid var(--lilac)}
+.plot [data-link].preview {fill:var(--lilac);opacity:1}
+.canvas:has(.salary-key) .foot {flex-wrap:wrap;gap:6px}
+.canvas:has(.salary-key) .foot>div {min-width:0}
+@media(max-width:1220px){
+ .chart-guide:has(.salary-key) {flex-wrap:wrap;gap:4px}
+ .salary-key {flex-basis:100%}
+ .chart-guide:has(.salary-key) .zoom-controls {margin-left:auto}
+}
+@media(max-width:980px){
+  #studio .canvas:has(.profile-key) {height:auto}
+  #studio .canvas:has(.profile-key) .plot {height:clamp(310px,44dvh,460px);flex:none}
+}
+@media(max-width:680px){
+ #studio .tabline .tabs.market-groups {flex-wrap:wrap;gap:5px 10px;overflow:visible}
+ .tabs.market-groups .field {order:1}
+ .chart-guide:has(.salary-key) .zoom-controls {margin-top:2px}
+ .salary-bands {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .profile-key {gap:4px;justify-content:flex-start}
+ .split-scale {width:100%;gap:4px}
+ .profile-key .key {min-height:20px}
+}
+
+.share-breakdown {font-size:var(--small);min-width:0}
+.share-breakdown summary {color:var(--a);cursor:pointer;font-weight:650;padding:4px 0}
+.share-breakdown .tabs {margin:6px 0}
+.share-rows {max-height:31vh;overflow:auto}
+.share-block {display:grid;grid-template-columns:6.4em 1fr 3.3em 4.6em;gap:.35em;align-items:center;text-align:right;padding:5px 0}
+.share-block>:first-child {text-align:left}
+.share-meter-pair {display:grid;gap:3px}
+.share-meter-pair i {background:var(--grid)}
+.share-meter-pair b {display:block;height:5px}
+.block-pair {display:flex;justify-content:space-between;font-size:var(--small);gap:5px;color:var(--soft);align-items:center}
+.block-pair.same {color:var(--a);font-weight:600}
+.block-pair:hover,.block-pair:focus {background:var(--wash)}
+.plot rect.block-focus {stroke:var(--ink);stroke-width:3;fill:var(--coral)}
+.block-rate {display:grid;grid-template-columns:auto 1fr 4.5em;align-items:center;gap:10px;font-size:var(--small)}
+.block-rate div {background:var(--grid)}
+.block-rate i {display:block;height:9px}
+.block-rate b {text-align:right}
+.crystal-form .field {min-width:50%;max-width:65%}
+.crystal-form .tabs button {font-size:var(--small)}
+.inspector [data-total] {font-size:clamp(21px,2.3vw,42px)}
+.joint-reading {display:flex;flex-flow:column;gap:5px;font-size:var(--small);flex:0 0 auto;min-width:0}
+.joint-bars {display:block;width:100%;height:auto;overflow:visible}
+.joint-bars .clickable {cursor:pointer}
+.joint-key {display:flex;justify-content:space-around;align-items:center;gap:6px;font-size:.93em;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:5px}
+.joint-key span:before {content:"";display:inline-block;width:.74em;height:.74em;border-radius:2px;background:var(--lilac);margin-right:5px}
+.joint-key span:first-child:before {background:#529bb0}
+.joint-key span:last-child:before {background:#de8e51}
+.profile-table {display:grid;grid-template-columns:1.35fr repeat(7,1fr);gap:2px;font-size:clamp(10px,.84vw,15px);align-items:stretch;flex:none}
+.profile-table span,.profile-table button {min-width:0;text-align:center;padding:3px 0;line-height:1.4;border-radius:3px;align-content:center}
+.profile-table span {color:var(--soft)}
+.profile-table button {background:color-mix(in srgb,var(--blue) var(--weight),var(--wash))}
+.profile-table button[aria-pressed=true] {background:var(--lilac);color:var(--bg);font-weight:750}
+.profile-bars {display:grid;grid-template-columns:repeat(10,1fr)}
+.profile-bars button {display:flex;flex-direction:column;align-items:center;font-size:clamp(9px,.76vw,14px);padding:4px 0}
+.profile-bars button[aria-pressed=true] {background:var(--grid);border-radius:4px;color:var(--a)}
+.profile-bars div {height:clamp(26px,5.2vh,60px);display:flex;align-items:flex-end;width:55%}
+.profile-bars b+div {align-items:flex-start}
+.profile-bars i {width:100%;display:block}
+.profile-bars b {line-height:2}
+.inspector:has(.joint-reading) .cell-details {flex:none}
+.inspector:has(.profile-table) .joint-reading {gap:1px}
+.ring-rows {display:grid;gap:6px;align-content:start}
+.ring-row {display:grid;grid-template-columns:1.7fr 1.1fr 2.5fr 1.1fr 1.1fr;gap:4px;align-items:center;font-size:clamp(11px,.9vw,16px);text-align:right;line-height:1.65}
+.ring-row span:first-child {text-align:left;overflow-wrap:anywhere}
+.ring-row .mirror {display:flex;justify-content:center;position:relative;height:12px}
+.mirror i {position:absolute;height:100%}
+.mirror i:first-child {right:50%;background:var(--a)}
+.mirror i:last-child {left:50%;background:var(--b)}
+.ring-row.largest {background:var(--wash);font-weight:bold}
+.ring-heading {font-size:var(--small)}
+.foot .neighbor-list {overflow-x:auto;scrollbar-width:thin;min-width:0}
+.foot .neighbor-list .neighbor-pick {flex:none}
+.foot:has(.distance-near) > div:first-child {overflow:hidden;flex:1}
+.foot:has(.distance-near) > button {flex:none}
+.foot .distance-near {max-width:100%}
+.foot:has(.distance-near) .neighbor-list {justify-content:flex-start}
+@media(max-width:520px){.foot .distance-near {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:400px){.canvas:has(.plot[data-view="profile"]) .foot {flex-wrap:wrap}}
+@media(min-width:981px) and (max-height:960px){
+  #studio .inspector:has(.profile-table) .stack {gap:6px}
+}
+@media(min-width:981px) and (max-height:850px){
+  #studio .inspector:has(.profile-table,.joint-reading){gap:8px}
+  #studio .inspector:has(.profile-table) .stack{gap:4px}
+  #studio .inspector:has(.profile-table) {gap:6px}
+  #studio .inspector .profile-table {row-gap:1px;line-height:1.3}
+  #studio .inspector .profile-table :is(span,button) {line-height:1.25}
+  #studio .inspector:has(.profile-table) > p {font-size:var(--small)}
+  #studio .inspector .profile-table button {padding-block:2px}
+  #studio .inspector .joint-reading {gap:1px}
+  #studio .inspector .joint-key {margin-bottom:0;padding-bottom:4px}
+  #studio .inspector .joint-bars {max-height:14vh}
+}
+
+.plot [data-crystal] {cursor:pointer}
+.profile-bars button,.profile-table button,.plot[data-view="profile"] {touch-action:manipulation;user-select:none}
+.plot-rails {display:grid;grid-template-columns:clamp(58px,5.1vw,88px) minmax(0,1fr) clamp(58px,5.1vw,88px);flex:1;min-height:0;gap:8px}
+.crystal-rail {--tone:var(--blue);display:grid;grid-template-rows:2.1em repeat(7,minmax(0,1fr));align-self:center;width:100%;height:min(96%,32em);gap:4px;font-size:clamp(11px,.92vw,16px);min-height:0}
+.crystal-rail.experience {--tone:var(--lilac)}
+.crystal-rail button {border-radius:4px;font-size:inherit;padding:0 3px;min-width:0;font-weight:600}
+.crystal-rail .rail-title {color:var(--tone);opacity:1}
+.crystal-rail .rail-option {display:grid;align-content:center;gap:6px;background:color-mix(in srgb,var(--tone) 8%,var(--bg));white-space:nowrap}
+.crystal-rail .rail-option:hover {outline:1px solid var(--tone)}
+.crystal-rail i {display:block;height:3px;margin:0 6%;background:var(--grid)}
+.crystal-rail i b {display:block;height:100%;background:var(--tone)}
+.crystal-rail [aria-pressed=true] {color:var(--bg);background:var(--tone)}
+.crystal-rail [aria-pressed=true] i {background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.crystal-rail [aria-pressed=true] i b {background:var(--bg)}
+.crystal-chips {display:flex;gap:5px;flex-wrap:wrap;max-height:8em;overflow:auto}
+.crystal-chips button {padding:.25em .6em;background:var(--wash);border-left:3px solid var(--accent);font-size:var(--small);border-radius:3px}
+.crystal-chips button:hover {background:var(--grid)}
+@media(max-width:700px){
+  .plot-rails {grid-template-columns:1fr;grid-template-rows:auto minmax(220px,1fr) auto;gap:1px}
+  .crystal-rail {grid-template-rows:auto;grid-template-columns:.85fr repeat(7,minmax(0,1fr));height:auto;gap:2px;font-size:10px}
+  .crystal-rail button {min-height:42px;padding:1px}
+  .crystal-rail .rail-option {white-space:normal;gap:3px}
+  #studio .canvas:has(.plot-rails) {height:auto}
+  #studio .plot-rails .plot {min-height:clamp(230px,40dvh,420px)}
+}
+@media(max-width:650px){
+  .profile-table {font-size:10px}
+  .joint-reading .row {flex-wrap:wrap}
+  .crystal-form .field {min-width:40%}
+}

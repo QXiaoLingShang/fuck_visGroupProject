@@ -2,25 +2,19 @@
 (function () {
   "use strict";
   const { s, h, btn, set, open, close } = Studio;
-  // 每个视图在目录中只出现一次。问题行前两项对应主要证据。
+  // 目录只列各题的起点与对照。其余核查沿用专题内操作和已有链接。
   const questions = [
     ["jobs","如何用行业、薪酬、经验等量化职位差异？",[
-      ["差异矩阵",{scene:"jobs",jview:"matrix"}],["近邻弦环",{scene:"jobs",jview:"ring"}],
-      ["企业共招",{scene:"cohire"}],["多族组合",{scene:"jobs",jview:"sets"}]]],
+      ["近邻弦环",{scene:"jobs",jview:"ring"}],["差异矩阵",{scene:"jobs",jview:"matrix"}]]],
     ["lens","如何从招聘门槛、城市和薪酬描绘职位画像？",[
-      ["具体职位",{scene:"jobs",jview:"titles"}],["职位族月薪",{scene:"lens",group:"f"}],
-      ["新人机会",{scene:"check",test:"1"}]]],
+      ["职位晶格",{scene:"crystal"}],["具体职位",{scene:"jobs",jview:"titles"}]]],
     ["pay","如何建模分析职位、行业、地域与薪酬的关系？",[
-      ["计酬方式",{scene:"pay",payView:"pattern"}],["条件溢价",{scene:"pay",payView:"model"}],
-      ["门槛矩阵",{scene:"pay",payView:"grid"}],["报价拆解",{scene:"quotes"}]]],
+      ["薪酬剖面",{scene:"pay",payView:"profile"}],["条件溢价",{scene:"pay",payView:"model"}]]],
     ["city","各地偏好哪些职位和行业？哪些城市相似？",[
-      ["全国分型",{scene:"city",cityView:"nation"}],["城市相似度",{scene:"city",cityView:"core"}],
-      ["城市分面",{scene:"city",cityView:"facets"}],["职位偏好",{scene:"city",cityView:"lq"}],
-      ["城市月薪",{scene:"lens",group:"c"}]]],
-    ["industry","能否判断行业发展趋势，发现急需人才的新兴职位？",[
-      ...Studio.industryRoutes,["行业月薪",{scene:"lens",group:"i"}]]],
+      ["全国分型",{scene:"city",cityView:"nation"}],["城市相似度",{scene:"city",cityView:"core"}]]],
+    ["industry","能否判断行业发展趋势，发现急需人才的新兴职位？",
+      Studio.industryRoutes.filter(([name])=>["行业分型","报价与覆盖"].includes(name))],
   ];
-  const overview=[["联合分布",{scene:"atlas"}],["构成流向",{scene:"overview"}],["采集条码",{scene:"data"}]];
 
   function sketch(id) {
     const svg = d3.create("svg").attr("aria-hidden",true).attr("viewBox","0 0 112 88");
@@ -90,14 +84,10 @@
   }
   function show() {
     const list=h(".directory",null,questions.map(([id,question,views],i)=>{
-      const primary=id==="industry" ? ["行业分型","报价与覆盖"] : views.slice(0,2).map(([name])=>name);
       return h("section.prompt-row",null,h("b",null,"Q"+(i+1)),sketch(id),
-        h("h3",null,question),
-        h(".route-links.primary",null,views.filter(([name])=>primary.includes(name)).map(routeLink)),
-        h(".route-links",null,views.filter(([name])=>!primary.includes(name)).map(routeLink)));
+        h("h3",null,question),h(".route-links.primary",null,views.map(routeLink)));
     }),h(".route-note",null,h("span",null,document.body.dataset.edition),
-      h("div",null,"职位名已脱敏。J 开头的是推断的职位组，按记录数从多到少编号。"),
-      h(".route-links",null,overview.map(routeLink))));
+      h(".route-links",null,routeLink(["全景总览",{scene:"atlas"}]),routeLink(["采集条码",{scene:"data"}]))));
     open("视图导航",list);
   }
   Studio.directory = () => {
@@ -115,7 +105,6 @@
   const motion = {
     "lens": ["order", "y"],
     "pay:pattern": ["patternSort", "y"],
-    "city:facets": ["facetOrder", "x"],
     "jobs:sets": ["setMask", "x"],
     "check:6": ["sortBy", "x"]
   };
@@ -135,12 +124,77 @@
       dest?.focus({preventScroll:true});
     };
   }
+  // 同一条带在新旧图中按族、薪档和侧边配对。只改变分母的一侧才改变厚度。
+  function profileMotion(old,svg){
+    const prev=old.dataset.stage,step=svg.dataset.stage;
+    if(!prev||!step||prev===step||prev==="pair"||step==="pair"||
+      old.dataset.focus!==svg.dataset.focus||old.dataset.flip!==svg.dataset.flip)return;
+    const before=new Map(Array.from(old.querySelectorAll("[data-flow]"),n=>[n.dataset.flow,n]));
+    const dur=prev==="split"&&step==="extract"||prev==="extract"&&step==="split"?860:520;
+    const ease={duration:dur,easing:"cubic-bezier(.33,0,.22,1)"};
+    const frame=(d,opacity)=>({d:'path("'+d+'")',opacity});
+    for(const next of svg.querySelectorAll("[data-flow]")){
+      const id=next.dataset.flow,source=before.get(id);
+      const d=next.getAttribute("d"),opacity=+(next.getAttribute("opacity")??1);
+      const start=prev==="split"&&next.dataset.origin||source?.getAttribute("d");
+      const alpha=+(source?.getAttribute("opacity")??0);
+      if(!start){
+        if(opacity)next.animate([{opacity:0},{opacity}],ease);
+        continue;
+      }
+      if(start!==d||alpha!==opacity)next.animate([frame(start,alpha),frame(d,opacity)],ease);
+    }
+    for(const n of svg.querySelectorAll("[data-split],[data-link]:not(.selected),[data-empty]"))
+      n.animate([{opacity:0},{opacity:+(n.getAttribute("opacity")??1)}],ease);
+    // 原有的学历、经验色带留在原处逐渐淡出，使组合的起点仍可追溯。
+    if(prev==="split"){
+      const overlay=document.createElementNS(svg.namespaceURI,"g");
+      overlay.setAttribute("pointer-events","none");
+      for(const n of old.querySelectorAll("[data-split],[data-link]:not(.selected)")){
+        const path=document.createElementNS(svg.namespaceURI,"path");
+        for(const key of ["d","fill","opacity"])path.setAttribute(key,n.getAttribute(key));
+        overlay.append(path);
+      }
+      svg.insertBefore(overlay,svg.querySelector("[data-flow]"));
+      overlay.animate([{opacity:1},{opacity:0}],{duration:dur*.65,fill:"forwards"}).onfinish=()=>overlay.remove();
+    }
+  }
+  function markMotion(view,old,svg,keys){
+    if(view==="pay:profile")profileMotion(old,svg);
+    const animate=(node,from,to)=>node.animate([from,to],{duration:360,easing:"ease-out"});
+    if(view==="jobs:ring"&&keys.some(k=>["ringDim","ringK","fam","fam2","w"].includes(k))){
+      const prior=new Map(Array.from(old.querySelectorAll("[data-chord]"),node=>[node.dataset.chord,node]));
+      for(const line of svg.querySelectorAll("[data-chord]")){
+        const node=prior.get(line.dataset.chord);
+        const same=node?.getAttribute("d")===line.getAttribute("d");
+        if(same)animate(line,{strokeWidth:node.getAttribute("stroke-width")},{strokeWidth:line.getAttribute("stroke-width")});
+        else {
+          const len=line.getTotalLength();
+          animate(line,{strokeDasharray:len+" "+len,strokeDashoffset:len},{strokeDasharray:len+" "+len,strokeDashoffset:0});
+        }
+      }
+    }
+    if(view==="cohire"&&keys.some(k=>k==="fam"||k==="fam2")){
+      const a=old.querySelector("[data-picked]"),b=svg.querySelector("[data-picked]");
+      if(a&&b)animate(b,{transform:"translate("+(a.cx.baseVal.value-b.cx.baseVal.value)+"px,"+
+        (a.cy.baseVal.value-b.cy.baseVal.value)+"px)"},{transform:"none"});
+    }
+    if(view==="check:4"&&keys.includes("omitCommon")){
+      for(const bar of svg.querySelectorAll("[data-common-bar]")){
+        const prev=old.querySelector('[data-common-bar="'+bar.dataset.commonBar+'"]');
+        if(prev&&prev.getAttribute("opacity")!==bar.getAttribute("opacity"))
+          animate(bar,{opacity:prev.getAttribute("opacity")},{opacity:bar.getAttribute("opacity")});
+      }
+    }
+  }
   let last = "";
   Studio.continuity = keys => {
     const sub = {city:s.cityView,pay:s.payView,jobs:s.jview,check:s.test}[s.scene];
     const view = sub ? s.scene + ":" + sub : s.scene;
     const same = view === last;
     last = view;
+    const old=same&&keys.length&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&
+      ["jobs:ring","pay:profile","check:4","cohire"].includes(view)?document.querySelector(".plot svg"):null;
     const focus = controls();
     const y = document.querySelector(".inspector")?.scrollTop;
     const [trigger,axis] = motion[view] || [];
@@ -156,6 +210,10 @@
     return () => {
       if (same && y) document.querySelector(".inspector").scrollTop = y;
       if (same || keys.some(k=>["scene","jview","cityView","payView","test"].includes(k))) focus?.();
+      if(old){
+        const svg=document.querySelector(".plot svg");
+        if(svg)markMotion(view,old,svg,keys);
+      }
       if (!coords.size) return;
       for (const node of tracks()) {
         const delta = coords.get(node.dataset.track) - Number(node.dataset.pos);

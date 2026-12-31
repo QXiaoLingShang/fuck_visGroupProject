@@ -2,7 +2,6 @@
   "use strict";
   const { s, h, D, E, int, num, btn, icon, ib, open, close, item, set, keep } = Studio;
   const nav = [
-    ["atlas", "全景总览"],
     ["lens", "市场探索"],
     ["jobs", "职位关系"],
     ["pay", "薪酬分析"],
@@ -10,8 +9,11 @@
     ["industry", "行业洞察"],
   ];
   const presets = [
+    ["在晶格中追踪同一组记录", {scene:"crystal",fam:"J38",crystalLevel:"one",face:"industry",faceKey:"",crystalBands:"",crystalHub:"",band:"9",qualification:"4",experience:"0"}],
+    ["同一批记录在薪档、全族和资历组合中各占多少", {scene:"pay",payView:"profile",fam:"J26",fam2:"J31",cell:"3,3",band:"7",crystalBands:"",crystalReturn:"",previewGate:"",profileMode:"split",profileFlip:"0"}],
+    ["为什么要按查询段对齐", {scene:"city",cityView:"blocks",city:"Y633",city2:"S542",blockOrder:"city"}],
     ["两族共招企业还发布哪些职位", {scene:"jobs",jview:"sets",fam:"J44",fam2:"J38",famC:"J03",famD:"J13",setView:"ab",setMask:"3",setUnit:"share"}],
-    ["同组城市在哪些职位族上分歧较大", {scene:"city",cityView:"facets",city:"F047",city2:"P949",cseg:"S2",fam:"J45",facetOrder:"gap"}],
+    ["同组城市在哪些职位族上分歧较大", {scene:"city",cityView:"facets",city:"F047",city2:"P949",cseg:"S2",fam:"J45",facetOrder:"gap",cityAligned:"0",slot:"a"}],
     ["不扣行业差异后谁的报价更高", {scene:"check",test:"7",spec:"no_industry",swarm:"level",fam:"J44",fam2:"J38"}],
     ["两个行业是否在招相同的职位", {scene:"check",test:"4",ind:"EALDJm",ind2:"PCcrub",fam:"J10",sharedScope:"core",shareSort:"common"}],
     ["换成本企业作参照，报价还高吗", {scene:"check",test:"5",fam:"J44",titleId:"4453098d",offerSeg:"S2",offerMin:"10",refs:"5"}],
@@ -146,14 +148,14 @@
     });
     logo.innerHTML = `<svg aria-hidden="true" viewBox="0 0 100 36"><defs><linearGradient id="crest" x2="0" y2="1"><stop stop-color="var(--a)"/><stop offset="1" stop-color="var(--a)" stop-opacity=".05"/></linearGradient></defs><g stroke="var(--a)" stroke-width=".75" fill="url(#crest)"><path d="M1 31Q20 31 30 24C42 16 45 -2 56 8S73 31 99 31" /><path opacity=".8" d="M1 31C15 31 18 12 28 17S42 31 57 31"/><path opacity=".65" d="M48 31C61 31 65 15 75 19S86 31 99 31"/></g></svg>JobAtlas`;
     const focus =
-      { quotes: "lens", cohire: "jobs", check: s.test==="1" ? "lens" : "industry", overview: "atlas", data: "atlas" }[s.scene] || s.scene;
+      { crystal:"lens", quotes: "lens", cohire: "jobs", check: s.test==="1" ? "lens" : "industry", overview:"atlas", data:"atlas" }[s.scene] || s.scene;
     mast.replaceChildren(
       logo,
       h(
         "nav.nav",
         { "aria-label": "工作台" },
         nav.map(([id, label]) =>
-          btn(label, () => set({ scene: id }), "", { "aria-current": id === focus ? "page" : null }),
+          btn(label, () => set({scene:id,...(id==="pay"&&s.scene!=="pay"?{payView:"profile"}:{})}), "", { "aria-current": id === focus ? "page" : null }),
         ),
       ),
       h(
@@ -189,6 +191,7 @@
       quotes: Studio.quotes,
       atlas: Studio.atlas,
       lens: Studio.market,
+      crystal: Studio.crystal,
       overview: Studio.overview,
       data: Studio.collection,
       jobs: Studio.jobs,

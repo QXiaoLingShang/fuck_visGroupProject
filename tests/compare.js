@@ -67,6 +67,7 @@ async page => {
   await select("职位对比 B","J38");
   await click("查看此口径的企业覆盖");
   check(await page.locator('select[aria-label="筛查口径"]').inputValue()==="no_industry","查看对应散点");
+  await click("条件筛查");
   await click("口径对照");
   await page.locator(".study-hit").first().click({position:{x:75,y:12}});
   check((await text(".inspector")).includes("重抽进入前沿"),"基准重抽区间");
@@ -97,8 +98,10 @@ async page => {
   await click("核对共同样本");
   check((await text("dialog")).includes("共同采集块"),"同城同段");
   await page.keyboard.press("Escape");
+  await click("报价与覆盖");
   await click("编码复核");
   check(await page.locator('select[aria-label="复核职位编码"]').count()===1,"跟进具体编码");
+  await click("报价与覆盖");
   await click("条件筛查");
   await page.setViewportSize({width:390,height:844});
   await shot("phone");
