@@ -88,7 +88,7 @@ base_idx = {g: [CORE.index(c) for c in cs if c not in T1] for g, cs in CRAWL_GRO
 MIN_POOLED, GAP_LQ, CLIP = 0.005, 0.2, 1.5
 
 
-def features(idx):
+def features(idx, detail=None):
     """给定记录下标（可为重抽样），返回 职位族厚度 log2LQ[c,s,f]、合并 LQ[c,f]、行业 log2LQ[c,i]、结构[c,k]。"""
     T = np.bincount(csf[idx], minlength=NC * NS * NF).reshape(NC, NS, NF).astype(float)
     Ti = np.bincount(csf[idx] * NI + i_code[idx], minlength=NC * NS * NF * NI).reshape(NC, NS, NF, NI).astype(float)
@@ -102,17 +102,22 @@ def features(idx):
     expect = n_cs[..., None] * base
     raw = np.divide(T, expect, out=np.full_like(T, np.nan), where=expect > 0)
     covered = (pooled >= MIN_POOLED) & (expect > 0)                    # 该采集组在该查询段确实采到了这个职位族
-    valid = covered & (raw >= GAP_LQ)                                  # LQ<0.2 视为疑似漏采，不参与计算
-    LF = np.where(valid, np.clip(np.log2((T + 0.5) / (expect + 0.5)), -CLIP, CLIP), np.nan)
+    valid = covered & (raw >= GAP_LQ)
+    smoothed = np.clip(np.log2((T + 0.5) / (expect + 0.5)), -CLIP, CLIP)
+    LF = np.where(valid, smoothed, np.nan)
     num, den = np.where(valid, T, 0).sum(1), np.where(valid, expect, 0).sum(1)
     LQ = np.divide(num, den, out=np.full_like(num, np.nan), where=den > 0)
-    features.n_gap = int((covered & (raw < GAP_LQ)).sum())
     # (I) 行业偏好：按“查询段 × 职位族”标准化后的区位熵
     pool = T.sum(0)
     p_i = np.divide(Ti.sum(0), pool[..., None], out=np.zeros((NS, NF, NI)), where=pool[..., None] > 0)
     E_i = np.einsum("csf,sfi->ci", T, p_i)
     O_i = Ti.sum((1, 2))
     LI = np.log2((O_i + 0.5) / (E_i + 0.5))
+    # 仅保留基准样本的诊断量。重抽不读写它们，宽松口径仍要求组内份额达标和正预期。
+    if detail is not None:
+        detail.update(loose=np.where(covered, smoothed, np.nan), pooled=pooled,
+                      expect=expect, raw=raw, observed_i=O_i, expected_i=E_i,
+                      n_gap=int((covered & ~valid).sum()))
     # (S) 门槛/薪酬结构：同样按“查询段 × 职位族”标准化
     St = np.zeros((NC, V_ALL.shape[1]))
     for k in range(V_ALL.shape[1]):
@@ -144,7 +149,8 @@ def similarity(dF, dI, dS):
 
 
 all_idx = np.arange(len(R))
-LF, LQ, LI, St, ind_share, T = features(all_idx)
+detail = {}
+LF, LQ, LI, St, ind_share, T = features(all_idx, detail)
 dF, dI, dS = distances(LF, LI, St)
 sim = similarity(dF, dI, dS)
 pairs = [(CORE[a], CORE[b]) for a, b in zip(*IU)]
@@ -152,7 +158,7 @@ same_cg = np.array([CITY2CG[a] == CITY2CG[b] for a, b in pairs])
 n_t1 = np.array([(a in T1) + (b in T1) for a, b in pairs])
 
 n_cell = np.isfinite(LF).sum()
-print("疑似漏采（LQ<0.2）的格子数", features.n_gap)
+print("疑似漏采（LQ<0.2）的格子数", detail["n_gap"])
 print("职位族厚度有效格子数", int(n_cell), "；其中 |log2LQ|<0.26（与基准相差不到 20%）的比例", f"{(np.abs(LF[np.isfinite(LF)]) < 0.263).mean():.1%}")
 print("结构特征（按族标准化后）:\n", pd.DataFrame(St, index=CORE, columns=list(STRUCT)).round(3).to_string())
 
@@ -295,4 +301,44 @@ cb = fig.colorbar(im, ax=ax, shrink=0.85, pad=0.02)
 cb.set_label("相似度")
 save_fig(fig, "reports/stage1/figs/q4_core_similarity.png")
 print("聚类顺序:", leaf)
+
+
+def city_case():
+    """只改变职位族特征的有效格，沿用基准行业和结构。重抽区间只对应基准。"""
+    pair = ("Y633", "S542")
+    i = pairs.index(pair)
+    a, b = map(CORE.index, pair)
+    mutual = (boot_nn[:, a] == b) & (boot_nn[:, b] == a)
+    print("长卷两城", pair, "基准三项距离", dF[i], dI[i], dS[i], "相似度", sim[i],
+          "排名", 1 + (sim > sim[i]).sum(), "/", len(sim), "城市段内记录重抽互为首邻",
+          mutual.sum(), "/", N_BOOT, "95%区间", lo[i], hi[i])
+    scores = similarity(*distances(detail["loose"], LI, St))
+    matrix = squareform(scores)
+    np.fill_diagonal(matrix, -np.inf)
+    print("保留低值与零值", pair, scores[i], "城市对排名", 1 + (scores > scores[i]).sum())
+    f = fams.index("J31")
+    common = np.isfinite(LF[[a, b], :, f]).all(axis=0)
+    for c in pair:
+        j = CORE.index(c)
+        print(c, "放回后首邻", CORE[matrix[j].argmax()], "J31有效段合并", LQ[j, f])
+        for name in ("xjtctu", "QbeiZo"):
+            h = top_ind.index("type_" + name)
+            print(c, name, "实际、预期、平滑倍数", detail["observed_i"][j, h],
+                  detail["expected_i"][j, h], 2 ** LI[j, h])
+        r = R[R.city.eq(c) & R.job_family.eq("J31")]
+        degree = r.edu_level.ge(EDU_LEVEL_NAME.index("本科"))
+        for k, seg in enumerate(SEGS):
+            n = int(T[j, k].sum())
+            if not n:
+                print(c, seg, "未采集")
+                continue
+            cell = j, k, f
+            print(c, seg, "已归族", n, "组份额", detail["pooled"][cell], "J31 实际、预期、原比、有效",
+                  T[cell], detail["expect"][cell], detail["raw"][cell], np.isfinite(LF[cell]))
+        for label, sample in [*degree.groupby(r.seg), ("全部", degree),
+                              ("共同有效", degree[r.seg.isin(np.array(SEGS)[common])])]:
+            print(c, label, "J31本科起", sample.sum(), "/", len(sample), sample.mean())
+
+
+city_case()
 print("done")

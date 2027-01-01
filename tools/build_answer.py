@@ -31,6 +31,10 @@ def offline_html():
 
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', style, read("index.html"))
     html = html.replace('data-edition="源码工作台"', 'data-edition="单文件工作台"')
+    # 源码按需加载本机索引。单文件内联同一份，缺失时不生成残缺预览。
+    if not (APP / "build/title-joint.js").is_file():
+        raise FileNotFoundError("缺少本机联合索引，请先运行 uv run --locked python tools/export_app.py")
+    html = html.replace("<!-- 本机联合索引 -->", '<script src="build/title-joint.js"></script>')
     html = re.sub(r'<script src="([^"]+)"></script>',
                   lambda m: "<script>\n" + read(m[1]).replace("</script", r"<\/script") + "\n</script>", html)
     html += "\n<!--\n" + read("fonts/OFL.txt").replace("--", "—") + "\n-->"

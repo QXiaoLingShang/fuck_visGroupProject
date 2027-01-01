@@ -7,7 +7,7 @@ from exports import ROOT
 
 # city_spectrum 复用 pay_city 的口径，overview 读取二者的导出。
 STEPS = ("collection", "jobs_profile", "pay_city", "city_spectrum",
-         "overview", "enterprise_titles", "pay_sparse", "quotes", "evidence", "title_checks", "structure")
+         "overview", "enterprise_titles", "title_joint", "pay_sparse", "quotes", "evidence", "title_checks", "structure")
 
 
 def main():

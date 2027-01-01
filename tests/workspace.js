@@ -82,7 +82,8 @@ async page => {
     assert(await pairIds()===edge.join(","),"从共招返回弦环保留两端");
     await click("具体职位");
     await click("比较新人机会");
-    assert(await pairIds()===edge.join(",") && (await $("h1").innerText()).includes("早期经验"),"从具体职位带同一对族进入新人比较");
+    assert(await pairIds()===edge.join(",") && (await $("h1").innerText()).includes("新人机会") &&
+      (await $(".heading p").innerText()).includes("按早期经验记录占比排名"),"从具体职位带同一对族进入新人比较");
     await visit("scene=jobs");
     await click("差异矩阵");
     assert((await $(".canvas h1").innerText()).includes("差异矩阵"),"矩阵入口");
@@ -139,18 +140,18 @@ async page => {
       "点击类型溢价行筛选行业");
     await industryTypes.first().click();
     assert(!await $(".industry-spread [aria-pressed=true]").count()&&await $(".plot .scatter-dot").count()===fullCount,"取消行业类型筛选");
-    const industryCases={"需求重叠":"4","报价与覆盖":"0","条件筛查":"6","口径对照":"7","编码复核":"3","内外报价":"5","行业分型":"industry"};
-    for(const name of ["需求重叠","报价与覆盖","条件筛查","口径对照","报价与覆盖","编码复核","内外报价","行业分型"]){
+    const industryCases={"需求重叠":"4","报价与覆盖":"0","条件筛查":"6","口径对照":"7","编码复核":"3","企业内外报价":"5","行业分型":"industry"};
+    for(const name of ["需求重叠","报价与覆盖","条件筛查","口径对照","报价与覆盖","编码复核","企业内外报价","行业分型"]){
       await click(name);
-      const parent=["行业分型","需求重叠"].includes(name)?"行业分型":"报价与覆盖";
-      assert((await $(".industry-tabs .tabs button").allTextContents()).join(",")==="行业分型,报价与覆盖" &&
-        await $(".industry-tabs .local-check").count()<=1 && await $(".industry-tabs [aria-pressed=true]").innerText()===parent &&
+      const parent=({"需求重叠":"行业分型","口径对照":"条件筛查"})[name]||name;
+      assert((await $(".tabline .tabs button").allTextContents()).join(",")==="行业分型,报价与覆盖,条件筛查,编码复核,企业内外报价" &&
+        await $(".heading .local-check").count()===Number(["行业分型","报价与覆盖","条件筛查"].includes(name)) && await $(".tabline [aria-pressed=true]").innerText()===parent &&
         !await $('select[aria-label="分析视角"]').count(),"行业分组切换 "+name);
       assert(await page.evaluate(()=>JV.state.scene==="check"?JV.state.test:JV.state.scene)===industryCases[name],"核查路径 "+name);
     }
     await visit("scene=check&test=3&fam=J44");
     const code=await page.getByLabel("复核职位编码").inputValue();
-    await click("内外报价");
+    await click("企业内外报价");
     assert(await page.getByLabel("内外报价编码").inputValue()===code,"直接进入内外报价时保留当前显示的编码");
     await click("编码复核");
     assert(await page.getByLabel("复核职位编码").inputValue()===code,"内外报价切回原编码");
@@ -161,7 +162,7 @@ async page => {
       await click("编码复核");
       assert(!await page.getByLabel("复核职位编码").inputValue() && (await $(".inspector").innerText()).includes(missing),
         "未达复核门槛时不得替换编码 "+segment);
-      await click("内外报价");
+      await click("企业内外报价");
       assert(await page.getByLabel("报价查询段").inputValue()===segment &&
         await page.getByLabel("内外报价编码").inputValue()===missing,"恢复原段及未达标编码 "+segment);
     }

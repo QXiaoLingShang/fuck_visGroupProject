@@ -36,7 +36,14 @@
     columns = {};
     for (const name of ["f", "i", "c", "e", "x", "seg", "m", "pay", "range", "firm"]) {
       const Type = name === "firm" ? Uint32Array : ["pay", "range"].includes(name) ? Uint16Array : Uint8Array;
-      const bytes = Uint8Array.from(atob(E[name]), (c) => c.charCodeAt(0));
+      // 直接进入编码核查时也会首次用到列存，避免逐字节分配中间数组。
+      let bytes;
+      if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(E[name]);
+      else {
+        const raw = atob(E[name]);
+        bytes = new Uint8Array(raw.length);
+        for (let j=0; j<raw.length; j++) bytes[j]=raw.charCodeAt(j);
+      }
       columns[name] = new Type(bytes.buffer);
       if (columns[name].length !== E.n) throw Error("行数不一致 " + name);
     }
@@ -714,11 +721,10 @@
           null,
           !solo && btn("同条件比较", () => matchDialog(), "muted"),
           btn("构成", inspect, "muted"),
-          btn("报价拆解",()=>set({scene:"quotes"}),"ra-route"),
         ),
       ),
-      requirements(details(a), solo ? null : details(b), true,
-        s.pane==="exp"?h("span",null,"招聘门槛　",btn("新人机会",()=>set({scene:"check",test:"1"}),"ra-route")):"招聘门槛"),
+      requirements(details(a), solo ? null : details(b), true,"招聘门槛"),
+      Studio.titleJoint?.marketReturn(),
       jump("查看" + (k === "f" ? "职位关系" : k === "c" ? "地域画像" : "行业洞察"), () =>
         set({ scene: jumpScene, jview: "ring", cityView: "core", ...(k === "i" ? { ind: left, slice: "all" } : {}) }),
       ),
@@ -871,6 +877,7 @@
     };
     screen({
       title: [3, 4, 5].includes(filter()[5]) ? "折算月薪分布" : "月薪分布",
+      titleControl: select("月薪分组",[["f","按职位族"],["c","按城市"],["i","按行业"]],s.group,group=>set({group})),
       subtitle: "核心城市 · " + int(m.all.n) + " 条记录",
       filters: [
         active,
@@ -883,7 +890,7 @@
                 type: "range",
                 min: 1,
                 max: 100,
-                step: 0.5,
+                step: s.tjBack && (+s.cut * 2) % 1 ? 0.001 : 0.5,
                 value: s.cut,
                 "aria-label": "固定月薪标线（千元）",
                 onchange: (e) => {

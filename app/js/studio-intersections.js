@@ -190,7 +190,7 @@
     }
 
     screen({
-      title:"企业共招组合",subtitle:"核心城市 · 含短期计酬 · 按企业去重",views,draw,
+      title:"多族组合",subtitle:"核心城市 · 含短期计酬 · 按企业去重",views,draw,
       tools:[select("组合范围",[["multi","多族共招"],["ab","包含 A、B"],["all","全部组合"]],s.setView,
         v=>keep({setView:v,setMask:v==="ab"?"3":String(current.mask)})),
         select("柱高",[["count","企业数量"],["share","组合内占比"]],s.setUnit,setUnit=>keep({setUnit}))],

@@ -683,6 +683,32 @@ dialog::backdrop {
   background: #0307129c;
   backdrop-filter: blur(5px);
 }
+dialog:has(.sd-panel) { width: min(680px, 96%); }
+.sd-panel { font-variant-numeric: tabular-nums; }
+.sd-panel .field { max-width: 100%; margin-bottom: 12px; }
+.sd-row {
+  display: grid;
+  grid-template-columns: 19% 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.sd-row span { display: block; font-size: .9em; }
+.sd-common { background: var(--wash); }
+.sd-muted { color: var(--soft); }
+.sd-alert { color: var(--red); }
+.sd-body p { margin: 8px 0; }
+.sd-body h3 { margin-top: 18px; }
+.sd-number { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:baseline; }
+.sd-number b { font-size: 1.2em; }
+.sd-track { height: 8px; margin: 6px 0; background:var(--line); }
+.sd-track i { display:block; height:100%; }
+.sd-empty { padding: 10px; color:var(--b); }
+@media (max-width: 530px) {
+  .sd-row { font-size: 13px; gap: 5px; padding: 8px 3px; }
+  .sd-number { flex-direction:column; }
+}
 dialog h2 {
   font-size: var(--sub);
 }

@@ -1,7 +1,7 @@
 /* 原门槛矩阵及剖面共用同一 A/B 方向和薪档。 */
 (function(){
   "use strict";
-  const {s,h,monthly:M,screen,btn,keep,select,pct,int,val,jump,tabs,txt,grid,target,ink,soft,a,b}=Studio;
+  const {s,h,monthly:M,screen,btn,keep,select,pct,int,val,tabs,txt,grid,target,ink,soft,a,b}=Studio;
   const modes=[["split","① 单档拆分"],["track","② 跨档追踪"],["extract","③ 抽出组合"]];
   JV.registerField("profileMode","split",v=>v==="pair"||modes.some(([k])=>v===k));
   JV.registerField("singleStep","split",v=>modes.some(([k])=>v===k));
@@ -442,8 +442,7 @@
         matrix(r,z,l,e),
         (t.total===0||t.n<30||t.total<30||(pair&&M.cell(s.fam2,z,l,e).n<30))&&h("p.caution",null,t.total===0?"本族无此组合，无法计算组合内分布。":"薪档或组合不足 30 条，仅供探索。"),
         pair?pairSummary(l,e,z):across(s.fam,l,e),
-        pair&&h("p",null,"中缝按各族本档计，两侧按各族全部月薪记录计。"),
-        jump("在门槛矩阵核对",()=>keep({payView:"grid",heat:"gap",payDetail:"joint",previewGate:""}))],
+        pair&&h("p",null,"中缝按各族本档计，两侧按各族全部月薪记录计。")],
       foot:pair?"紫色为交集 · 双击两侧换 A，Shift 双击换 B":h(".profile-steps",null,
         !split&&btn("上一步",backStep,"link"),extract&&h("span",null,hint),
         type!=="track"&&btn("交换左右",()=>keep({profileFlip:swapped?"0":"1"}),"link")),

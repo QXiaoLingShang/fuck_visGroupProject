@@ -32,15 +32,15 @@
     {id:"crystal",name:"职位晶格",title:"同一职位族有哪些招聘条件？"},
     {id:"atlas",name:"全景总览",title:"全景总览"},
     {id:"quotes",name:"报价拆解",title:"报价拆解"},
-    { id:"lens", name:"联合探索", title:"招聘结构探索" },
+    { id:"lens", name:"市场探索", title:"月薪分布" },
     { id:"cohire", name:"企业共招", title:"企业共招关系" },
     { id:"check", name:"职位筛查", title:"企业报价与人才门槛" },
-    { id: "overview", name: "市场全景", title: "招聘岗位都流向哪里？" },
-    { id: "jobs", name: "职位弦环", title: "哪些职位相似，各自门槛如何？" },
-    { id: "pay", name: "薪酬地形", title: "职位、行业和地域与薪酬有何关系？" },
-    { id: "city", name: "地域经纬", title: "哪些城市的招聘结构最相似？" },
-    { id: "industry", name: "行业星图", title: "能否从招聘信息识别急需人才的新兴职位？" },
-    { id: "data", name: "采集脉络", title: "这些招聘记录是怎样采来的？" },
+    { id: "overview", name: "构成流向", title: "招聘岗位都流向哪里？" },
+    { id: "jobs", name: "职位关系", title: "哪些职位相似，各自门槛如何？" },
+    { id: "pay", name: "薪酬分析", title: "职位、行业和地域与薪酬有何关系？" },
+    { id: "city", name: "地域画像", title: "哪些城市的招聘结构最相似？" },
+    { id: "industry", name: "行业洞察", title: "能否从招聘信息识别急需人才的新兴职位？" },
+    { id: "data", name: "采集条码", title: "这些招聘记录是怎样采来的？" },
   ];
 
   const DEFAULTS = {
@@ -112,7 +112,7 @@
     range: v => v==="" || (/^\d{1,3}(\.\d+)?,\d{1,3}(\.\d+)?$/.test(v) &&
       +v.split(",")[0]>=1 && +v.split(",")[0]<=+v.split(",")[1] && +v.split(",")[1]<=100),
     group:v=>["f","c","i"].includes(v),
-    cut:v=>/^\d{1,3}(\.\d{1,2})?$/.test(v) && +v>=1 && +v<=100,
+    cut:v=>/^\d{1,3}(\.\d{1,3})?$/.test(v) && +v>=1 && +v<=100,
     order:v=>["median","gmean","reach","count","wide","multi","firms","edu","fresh","spread","kept"].includes(v),
     within:v=>["all","a","b","pair","shared","local"].includes(v) || !!window.Studio?.validCohort?.(v),
     skin: (v) => v === "obsidian" || v === "alabaster",
@@ -124,8 +124,6 @@
     ind: (v) => v === "" || JV.ind.has(v),
     titlePay:v=>["median","gmean"].includes(v),
     cityPanel:v=>["summary","profile"].includes(v),area:v=>["all","core","noncore"].includes(v),
-    selection:v=>v.length<3500&&/^[A-Za-z0-9,]*$/.test(v),
-    brushRect:v=>!v||v.split(",").length===4&&v.split(",").every(x=>Number.isFinite(+x)),
     w: validDistanceWeights, spec: v => Object.hasOwn(window.JOBVIS_EVIDENCE.scenarios, v) || Object.hasOwn(window.JOBVIS_EVIDENCE.breadth, v),
     gate: v => ["all","known","strict","college"].includes(v),
     cseg: (v) => ["all", "S1", "S2", "S3"].includes(v),
@@ -167,7 +165,7 @@
     const next = { ...DEFAULTS };
     for (const key of Object.keys(DEFAULTS)) {
       const value = params[key];
-      if (typeof value==="string" && valid[key](value)) next[key] = value;
+      if (typeof value==="string" && (key==="selection" || key==="brushRect" || valid[key](value))) next[key] = value;
     }
     return next;
   }
@@ -195,16 +193,50 @@
     }
     return "";
   };
+  // 选区依赖目标视图和筛选后的对象全集。链接、书签、拖框共用这一处校验。
+  function validSelection(next) {
+    const {selection,brushRect} = next;
+    if (typeof selection !== "string" || typeof brushRect !== "string") return false;
+    if (!selection) return !brushRect;
+    const {ids:available,points} = Studio.scatterSample(next);
+    if (selection.length > available.join().length) return false;
+    const ids = selection.split(","), allowed = new Set(available);
+    const selected = new Set(ids);
+    if (selected.size !== ids.length || !ids.every(id => allowed.has(id))) return false;
+    if (!brushRect) return true;
+    if (brushRect.length > 128) return false;
+    const fields = brushRect.split(",");
+    if (fields.length !== 4 || !fields.every(x => x.trim() && Number.isFinite(+x))) return false;
+    const [left,right,top,bottom] = fields.map(Number);
+    if (left > right || top < bottom || next.scene==="jobs" && left<=0) return false;
+    // 旧链接可能保存了新矩形和旧名单。允许比例尺逆运算在边界上的浮点误差。
+    const epsilon=1e-9;
+    return points.every(([x,y],i) => {
+      const margin=Math.min(x-left,right-x,y-bottom,top-y);
+      return selected.has(available[i]) ? margin>=-epsilon : margin<=epsilon;
+    });
+  }
+  let noticeTimer;
   JV.set = function (patch, { silentHash = false, replace = false } = {}) {
     patch = migrate(patch);
     const next = { ...state };
     for (const key of Object.keys(DEFAULTS)) {
       if (!Object.hasOwn(patch, key)) continue;
       const value = patch[key];
-      if (typeof value === "string" && valid[key](value)) next[key] = value;
+      if (key==="selection" || key==="brushRect" || typeof value === "string" && valid[key](value)) next[key] = value;
     }
     if(["scene","jview","cityView","smallCity","area","thin","slice"].some(k=>state[k]!==next[k]) && !Object.hasOwn(patch,"selection")) next.selection="";
-    if(!next.selection||(state.titlePay!==next.titlePay||state.cityPay!==next.cityPay)&&!Object.hasOwn(patch,"brushRect"))next.brushRect="";
+    if (!Object.hasOwn(patch,"brushRect") && (Object.hasOwn(patch,"selection") || !next.selection ||
+        state.titlePay!==next.titlePay || state.cityPay!==next.cityPay)) next.brushRect="";
+    if (!validSelection(next)) {
+      next.selection=next.brushRect="";
+      const notice=document.getElementById("notice");
+      notice.textContent="选区无效或与当前样本不符，已清除。请重新框选。";
+      notice.hidden=false;
+      clearTimeout(noticeTimer);
+      noticeTimer=setTimeout(()=>{notice.hidden=true},6000);
+      if (silentHash) { silentHash=false; replace=true; }
+    }
     if(next.scope!=="core"&&next.flowRoute==="family"){next.flowRoute="industry";next.routeNode=""}
     if(state.scope!==next.scope&&!Object.hasOwn(patch,"routeNode"))next.routeNode="";
     if (next.fam2 === next.fam || !next.fam2)

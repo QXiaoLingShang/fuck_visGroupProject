@@ -43,9 +43,7 @@
   const chosen = () => [s.fam, s.fam2].map((id) => JV.fam.get(id));
   function views() {
     const active=s.scene==="cohire"?"cohire":s.jview;
-    const items=active==="cohire"||active==="sets"
-      ?[["ring","近邻弦环"],["cohire","企业共招"],["sets","多族组合"]]
-      :[["ring","近邻弦环"],["matrix","差异矩阵"],["titles","具体职位"]];
+    const items=[["matrix","差异矩阵"],["ring","近邻弦环"],["titles","具体职位"],["cohire","企业共招"],["sets","多族组合"]];
     return tabs(items,active,
       k=>{
         if (k===active) return;
@@ -143,7 +141,6 @@
     const kept=baseline?chosen().map((f,i)=>rankBy(f.id,"all").slice(0,+s.ringK).filter(t=>(i?q:p).has(t.f.id)).length):[];
     const weights=s.ringPanel==="weights";
     return [h(".row.ring-heading",null,
-      btn("企业共招",openCohire,"ra-route"),
       btn(ringTitle()+"差异 "+num(ringDistance(s.ringDim),4),ringCompare,"link"),
       btn("共同近邻 "+(shared.length||"无"),()=>open("共同近邻",
         h("p",null,"两族各取前 "+s.ringK+" 名。两族互相入选时保留原名次。"),
@@ -571,7 +568,6 @@
           "neighbor-pick"+(f.id===other?(reverse?".a":".b"):""),
           {"data-other":f.id,title:JV.names.family(f.id),"aria-label":"选 "+f.id+" 对照 "+ref+"，差异 "+num(d,4)}))));
   }
-  function openCohire(){set({scene:"cohire",cfocus:"all",cbox:"",cside:"all"});}
   function detailSide() {
     const w = JV.weights(),
       dist = A.pair(A.combine(w).M, s.fam, s.fam2);
@@ -623,7 +619,7 @@
     if (s.jview === "titles") return titles();
     const matrixOn = s.jview === "matrix";
     screen({
-      title: matrixOn ? "差异矩阵" : "职位弦环",
+      title: matrixOn ? "差异矩阵" : "近邻弦环",
       subtitle: "核心城市月薪　 ·　 " + int(D.meta.n_distance) + " 条记录",
       tools: [
         ...(matrixOn
@@ -652,7 +648,7 @@
       pointPick:!matrixOn,
       draw: matrixOn ? matrix : ring,
       side: detailSide(),
-      foot:matrixOn ? btn("企业共招",openCohire,"ra-route") : nearest(),
+      foot:matrixOn ? null : nearest(),
       more: btn(
         "读图说明",
         () =>
@@ -737,6 +733,7 @@
     const f = familyTitle(s.fam);
     const comparison=f&&Studio.titlePair?.(f);
     const pinned=comparison?.other&&!s.selection;
+    if (pinned && s.tj===f.id && Studio.titleJoint.ready()) return Studio.titleJoint.show(f,comparison,views());
     const choose = (t,ev) => {
       if(!s.selection&&comparison&&(pinned||ev?.shiftKey))return comparison.choose(t);
       keep({ fam: t.fam, titleId: t.id, titleRef:"" });

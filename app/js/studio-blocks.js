@@ -1,7 +1,7 @@
 /* 城市相似度的采集诊断。改变两轴顺序时保留每个原始块对及其数值。 */
 (function(){
   "use strict";
-  const {s,h,screen,btn,keep,tabs,val,int,pct,txt,target,soft,a,b,blue,grid,ink,jump}=Studio;
+  const {s,h,screen,btn,keep,tabs,val,int,pct,txt,target,soft,a,b,blue,grid,ink}=Studio;
   const {blocks,cross,n,threshold}=JOBVIS_COLLECTION.query;
   JV.registerField("blockOrder","city",v=>["city","segment"].includes(v));
   const union=(i,j)=>blocks[i][3]+blocks[j][3]-cross[i][j];
@@ -18,12 +18,56 @@
   const means=sets.map(v=>d3.mean(v));
   const max=d3.max(sets.flat());
   let previous;
+  // 主段偏好矩阵每族只有一列。学历核对需取该族在两城的所有采集段。
+  Studio.segmentDegrees = function(u, v, initial) {
+    const data = JOBVIS_PAY_CITY.lq.bySegment;
+    const cities = [u.city, v.city];
+    const same = u.crawl === v.crawl;
+    const body = h(".sd-body", {"aria-live":"polite"});
+    const picker = Studio.select("核对职位族", Object.keys(data).map(id => [id, JV.names.family(id)]), initial, render);
+    function render(id) {
+      const blocks = cities.map(city => data[id][city]);
+      const segments = [...new Set(blocks.flatMap(Object.keys))].sort();
+      const common = same ? segments.filter(k => blocks.every(city => city[k]?.[3] === "可比")) : [];
+      const row = (label, cells, kind="") => h(".sd-row"+kind, null, h("strong", null, label), cells);
+      const cells = segments.map(k => row(k, blocks.map(city => {
+        if (!city[k]) return h("div.sd-muted", null, "未采集");
+        const [n, degree, expected, status] = city[k];
+        return h("div", null,
+          h("b", null, n ? int(degree)+" / "+int(n) : "0 条"),
+          h("span"+(status==="疑似漏采"?".sd-alert":".sd-muted"), null,
+            status+" · 预期 "+Studio.num(expected,1)));
+      }), common.includes(k)?".sd-common":""));
+      function summary(label, keys) {
+        return row(label, blocks.map((city,i) => {
+          const rows = keys.map(k => city[k]).filter(Boolean);
+          const total = d3.sum(rows, d => d[0]), count = d3.sum(rows, d => d[1]);
+          if (!total) return h("div.sd-muted", null, "无记录");
+          return h("div", null, h(".sd-number", null, h("b."+(i?"b":"a"), null, pct(count/total,2)),
+            h("span.sd-muted", null, int(count)+" / "+int(total))),
+            h(".sd-track", null, h("i", {style:"width:"+100*count/total+"%;background:"+(i?b:a)})));
+        }), ".sd-summary");
+      }
+      body.replaceChildren(
+        row("查询段", cities.map((city,i) => h("b."+(i?"b":"a"), null, city+" · "+[u,v][i].crawl)), ".sd-head"),
+        ...cells,
+        h("p", null, "各段列出本科及以上条数 / 本族记录数。预期为同组同段基准下的本族记录数。"),
+        h("h3", null, id+"　本科及以上占比"),
+        summary("全部可见", segments),
+        common.length ? summary("共同有效", common) : h(".sd-empty", null,
+          same ? "两城没有共同有效段，无法对照。" : "两城采集组不同，仅展示各城记录。请改选同组城市。"),
+        h("p", null, (common.length ? "共同有效段为 "+common.join("、")+"，只合计两城均可比的记录。" : "")+
+          "条长按 0–100% 绘制。全部可见包含低覆盖记录，未采集不补零。查询段无时间顺序。"));
+    }
+    render(initial);
+    Studio.open("分段学历对照", h(".sd-panel", null, picker, body));
+  };
+
   Studio.queryBlocks=function(views,pair){
     const aligned=s.blockOrder==="segment";
     const order=aligned?bySeg:ids, focus=[s.city,s.city2];
     const matches=(i,j)=>blocks[i][0]===s.city&&blocks[j][0]===s.city2;
     const pairs=ids.filter(i=>blocks[i][0]===s.city).flatMap(i=>ids.filter(j=>matches(i,j)).map(j=>[i,j]));
-    const back=()=>keep({cityView:"core"});
     const draw=(g,w,H)=>{
       const left=w<450?53:80,top=left+3,z=Math.min(w-left-4,H-top-4)/order.length;
       const start=(w+left-z*order.length)/2;
@@ -62,7 +106,7 @@
       }
       previous={el:g.node(),width:w,order};
     };
-    screen({title:"查询段对齐",subtitle:"核心城市 · 采集诊断 · "+int(n)+" 条记录",
+    screen({title:"采集分段",subtitle:"核心城市 · 采集诊断 · "+int(n)+" 条记录",
       views,tools:[tabs([["city","按城市"],["segment","按查询段"]],s.blockOrder,blockOrder=>keep({blockOrder}))],
       legend:"所选两城 · 实框同段，虚框跨段",draw,
       side:[...pair,
@@ -82,8 +126,7 @@
               h("span",null,(same?"同段":"跨段")+" · "+code(i)+" × "+code(j)),h("b",null,pct(score(i,j))));
           }),
           h("p",null,"锚点为核心批次中至少出现 "+threshold+" 次的职位编码。按交集数除以并集数计算，含未归族记录。")),
-        h("p",null,"校正后城市相似度综合职位族、行业和薪酬门槛，不能用上述重合率替代。"),
-        jump("回到城市相似度",back)],
+        h("p",null,"校正后城市相似度综合职位族、行业和薪酬门槛，不能用上述重合率替代。")],
       foot:"B、C 为采集批次，S1–S3 为推断的查询段。斜线为自身。"});
   };
 })();

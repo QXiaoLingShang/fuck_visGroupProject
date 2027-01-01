@@ -141,7 +141,7 @@ async page => {
     const joint=$('[data-joint-band="1"]');
     await joint.click();await state({band:"7"});await joint.dblclick();await state({band:"1"});
     await $('[data-salary="7"]').click();
-    await inspect("−5.4 个百分点");await click("在门槛矩阵核对");
+    await inspect("−5.4 个百分点");await click("门槛矩阵");
     await state({payView:"grid",heat:"gap",payDetail:"joint",cell:"3,3",band:"7"});
     await inspect("−5.4 个百分点");
     await $('[data-joint-band="1"]').click();await inspect("+13.1 个百分点");
@@ -198,7 +198,21 @@ async page => {
     await click("按查询段");
     expect(await page.evaluate(()=>document.getAnimations().some(t=>t.effect.target?.hasAttribute("data-block"))),"重排动画");
     expect(await blocks()===before&&await first.getAttribute("transform")!==pos,"重排保持全部块对的颜色");
-    await click("回到城市相似度");await state({city:"Y633",city2:"S542",cityView:"core"});
+    await click("城市相似度");await state({city:"Y633",city2:"S542",cityView:"core"});
+    await click("分段学历");
+    const degrees = () => $(".sd-body").innerText();
+    const labels = ["J31", "111 / 428", "25.93%", "20 / 212", "9.43%", "31 / 217",
+      "14.29%", "91 / 216", "疑似漏采 · 预期 115.9", "共同有效段为 S1，"];
+    const displayed = await degrees();
+    expect(labels.every(label => displayed.includes(label)), "共同有效段的学历反转");
+    await select("核对职位族","J44");
+    expect((await degrees()).includes("J44") && !(await degrees()).includes("111 / 428"),"切换职位族");
+    await page.keyboard.press("Escape");
+    await go("scene=city&cityView=core&city=F047&city2=B170");
+    await click("分段学历");
+    expect((await degrees()).includes("未采集") && (await degrees()).includes("采集组不同") &&
+      await $(".sd-summary").count()===1, "跨组不显示共同有效对照");
+    await page.keyboard.press("Escape");
     await page.emulateMedia({reducedMotion:"reduce"});
     await go(routes[4]);await click("扣除 J10");
     await inspect("余 9.6%");await inspect("82.5%");await inspect("46 次");

@@ -207,7 +207,7 @@
       ib("plus", "增加每页行数", () => change(1), { disabled: +s.rows >= 2 }),
     );
   }
-  let last;
+  let last, titleZoom;
   const current = () => last?.t || d3.zoomIdentity;
   function rescale(x, y) {
     last.bounds = [
@@ -245,6 +245,7 @@
   function prepare(graph, customGuide, extra) {
     if (customGuide) {
       pinned = null;
+      if (customGuide.classList.contains("tj-guide") && last?.view==="titles") titleZoom=last;
       last = null;
       graph.classList.add("detail-plot");
       return customGuide;
@@ -268,6 +269,8 @@
       view === "quotes" ? s.quoteMax : view === "overview" ? s.scope + s.flowRoute : "",
       view === "lq" ? s.cseg : view === "matrix" ? s.matrixOrder : "",
     ].join("|");
+    if (titleZoom?.key === key) last=titleZoom;
+    titleZoom=null;
     last = last?.key === key ? last : { key, view, t: d3.zoomIdentity, max: view === "data" ? 20 : 10 };
     graph.dataset.view = view;
     if (extra) guide.append(extra);

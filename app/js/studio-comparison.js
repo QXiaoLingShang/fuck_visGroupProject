@@ -276,7 +276,7 @@
       update();
     }
     screen({
-      title:"招聘条件对比",subtitle:"核心城市 · 全段月薪 · "+gates[s.gate][0],guide:guide(),pointPick:["●","◆"],
+      title:"条件筛查",subtitle:"核心城市 · 全段月薪 · "+gates[s.gate][0],guide:guide(),pointPick:["●","◆"],
       tools:[btn(["筛查条件",Studio.icon("filter")],()=>conditions(axes,rows,bands),"field"+(bands.size?".active":""))],
       views:indViews(),draw,
       side:[...pair(),thresholds(bands),

@@ -14,7 +14,8 @@
   const pay=t=>t.sal[1];
   function compare(f,t){
     if (!f||!t||f.id===t.id) return;
-    keep({titleId:f.id,titleRef:f.id+","+t.id,selection:""});
+    const reset=s.titleRef.startsWith(f.id+",")?{tjPage:"",tjPick:"",tjBack:""}:{...Studio.titleJoint.blank,tj:""};
+    keep({...reset,titleId:f.id,titleRef:f.id+","+t.id,selection:""});
   }
 
   // 同主族同中位数优先，组内按记录数排序。它只是比较起点，不是综合相似度。
@@ -28,7 +29,7 @@
     const candidates=options(f),first=candidates[0];
     const active=s.titleRef.split(",");
     const other=active[0]===f.id?byId.get(active[1]):null;
-    const exit=()=>keep({titleRef:""});
+    const exit=()=>keep({...Studio.titleJoint.blank,titleRef:"",tj:""});
     const trigger=other
       ?btn("结束对照",exit,"field.active.title-compare")
       :btn("对照职位",()=>compare(f,first),"field.title-compare",{
@@ -37,7 +38,7 @@
     if(!other)return {trigger,choose};
     const list=[f,other];
     const index=t=>list.findIndex(u=>u.id===t.id);
-    function inspector(citySummary){
+    function inspector(citySummary,compact=false){
       const k=s.pane==="exp"?"exp":"edu";
       const bands=k==="edu"?JV.EDU:JV.EXP;
       const series=bands.map((name,i)=>[name,f.tower[k][i],other.tower[k][i]]).reverse();
@@ -53,16 +54,17 @@
           row("主族",t=>t.fam+" · "+pct(Studio.evidence.purity[t.id][0]/t.n)),
           row("月薪记录",t=>int(t.n)+" 条"+(t.low?"*":"")),
           row("中位数 / 千元",t=>String(pay(t)),".tp-median"),
-          row("四分位区间",t=>t.sal[0]+"–"+t.sal[2]),
-          row("几何均值",t=>num(t.gmean,2)),
-          row("主要行业",t=>{
+          !compact && row("四分位区间",t=>t.sal[0]+"–"+t.sal[2]),
+          !compact && row("几何均值",t=>num(t.gmean,2)),
+          !compact && row("主要行业",t=>{
             const info=industry.get(t.id);
             return info.top_ind+" · "+pct(info.top_ind_share);
           }),
-          row("首位城市",citySummary),
-          h("p",null,same+"。行业、城市按各编码计。"+(list.some(t=>t.low)?"* 样本较少。":""))),
+          !compact && row("首位城市",citySummary),
+          !compact && h("p",null,same+"。行业、城市按各编码计。"+(list.some(t=>t.low)?"* 样本较少。":""))),
         h(".section.grow.tp-levels",null,
-          h(".bar-head",null,h("h3",null,"招聘要求"),tabs([["edu","学历"],["exp","经验"]],k,pane=>keep({pane}))),
+          h(".bar-head",null,h("h3",null,"招聘要求"),Studio.titleJoint.tabs(f,k)),
+          Studio.titleJoint.warning(f),
           duos(series,pct,null,1)),
         h(".tp-bottom",null,
           h(".row",null,"本科及以上占比",h("span.a",null,pct(f.bachelor)),h("span.b",null,pct(other.bachelor))),

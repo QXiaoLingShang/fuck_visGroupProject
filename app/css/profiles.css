@@ -52,8 +52,6 @@
   #studio .canvas:has(.profile-key) .plot {height:clamp(310px,44dvh,460px);flex:none}
 }
 @media(max-width:680px){
- #studio .tabline .tabs.market-groups {flex-wrap:wrap;gap:5px 10px;overflow:visible}
- .tabs.market-groups .field {order:1}
  .chart-guide:has(.salary-key) .zoom-controls {margin-top:2px}
  .salary-bands {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
  .profile-key {gap:4px;justify-content:flex-start}

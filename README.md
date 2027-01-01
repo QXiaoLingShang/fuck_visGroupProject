@@ -8,7 +8,9 @@
 
 [视图与操作](docs/design.md) · [企业侧筛查](docs/q5-signals.md) · [具体职位复核](docs/q5-emergence.md) · [行业重叠与企业内部报价](docs/q5-structure.md) · [结果复核](docs/validation.md) · [课程项目长卷](reports/final/course.md) · [竞赛短卷](reports/final/answer.md) · [协作规范](docs/conventions.md)
 
-顶栏「视图导航」每问保留两张图，其他核查随当前专题展开。月薪分布可切换职位族、城市和行业，薪酬剖面可从单档拆分连续进入跨档追踪和抽出组合。工作台可直接打开[多族组合](app/index.html#scene=jobs&jview=sets)、[职位偏好的两城对照](app/index.html#scene=city&cityView=facets&city=F047&city2=P949&cseg=S2&fam=J45)、[多条件筛查](app/index.html#scene=check&test=6)和[报价口径对照](app/index.html#scene=check&test=7&spec=no_industry)。
+标题下的横排列出本专题视图，当前项保留并高亮。顶栏「视图导航」每问列出两张图，另有全景总览和采集条码。月薪分布在标题旁切换职位族、城市和行业，薪酬剖面可从单档拆分连续进入跨档追踪和抽出组合。工作台可直接打开[多族组合](app/index.html#scene=jobs&jview=sets)、[职位偏好的两城对照](app/index.html#scene=city&cityView=facets&city=F047&city2=P949&cseg=S2&fam=J45)、[条件筛查](app/index.html#scene=check&test=6)和[报价口径对照](app/index.html#scene=check&test=7&spec=no_industry)。
+
+具体职位、行业和全国城市的散点支持框选，探索书签保存完整选区。具体职位的双码联合门槛和单文件构建需要[本机生成的联合索引](docs/validation.md#具体职位联合视图)。该索引和含索引的单文件只供本机使用。
 
 ## 开发与验证
 
@@ -49,7 +51,7 @@ uv run --locked python tools/build_answer.py --preview
 
 竞赛短卷的每题使用一幅系统视图和一幅统计图。课程长卷在 reports/final/course.md 中另列分析流程、数据处理与案例。上面的命令沿用已保存的截图。若改动了工作台视图，先按[答卷图表复核](docs/validation.md#答卷图表复核)更新截图。
 
-预览件生成在 `build/preview/`。省略 `--preview` 会写入并覆盖 `deliverables/final/` 中的答卷和单文件系统，先确认本机组员配置及需要保留的表头内容。代表图独立维护。
+预览件生成在 `build/preview/`。仓库中的长短卷是可复现的匿名稿，与组内排版定稿有差异。省略 `--preview` 会写入并覆盖 `deliverables/final/` 中的答卷和单文件系统，先确认本机组员配置及需要保留的表头内容。代表图独立维护。
 
 ## 从哪里看起
 
@@ -65,7 +67,7 @@ uv run --locked python tools/build_answer.py --preview
 
 ```
 app/                 正式入口、前端源码、导出数据、字体和本地资源
-analysis/            分析管线，00~27 按编号顺序运行
+analysis/            分析管线，00~28 按编号顺序运行
   common.py            取数、薪酬折算、过滤规则、图表样式
   enrich.py            假设 H1~H3、采集批次、职位族；load_enriched() 是行级数据的入口
   city_lib.py          城市分析的公共函数
@@ -115,6 +117,7 @@ deliverables/        正式提交件，含姓名学号（不入库）
 | 25 | 第五问具体职位的跨行业复现、企业等量比较与同族对照 | [能否识别新兴职位](docs/q5-emergence.md) |
 | 26 | 行业间招聘重叠、同码复现和职位专业化 | [行业结构与企业内部报价](docs/q5-structure.md) |
 | 27 | 职位编码和职位族的企业内外报价对照 | 同上 |
+| 28 | 长卷案例补充统计，含联合门槛、固定样本回算、行业复现与企业交集 | [长卷案例复核](docs/validation.md#长卷案例复核) |
 
 ## 组信息与第一阶段文档
 

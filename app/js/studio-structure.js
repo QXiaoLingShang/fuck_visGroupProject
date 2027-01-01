@@ -173,7 +173,7 @@
     const choices=rows.map(t=>[t.id,JV.names.family(t.id),familyName(t.id)]);
     if (!selected) choices.unshift([s.fam,s.fam+" · 共同块未见"]);
     screen({
-      title:"行业招聘重叠",subtitle:(s.sharedScope==="core"?"全段":"S2")+" 月薪　·　单行业企业　·　"+(blocks||0)+" 个共同块",
+      title:"需求重叠",subtitle:(s.sharedScope==="core"?"全段":"S2")+" 月薪　·　单行业企业　·　"+(blocks||0)+" 个共同块",
       views:indViews(),tools:[field("行业比较范围",[["core","全段"],["S2","仅 S2"]],"sharedScope"),
         field("职位族排序",[["common","共同份额"],["diff","份额差异"],["special","行业专业化"]],"shareSort")],
       draw:sharePlot(rows,left,right),

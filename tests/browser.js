@@ -74,7 +74,7 @@ async (page) => {
     assert((await page.locator(".proof-title-share").innerText()).includes("82 / 84"), "编码主族");
     await visit("scene=city&city=K115&city2=B170");
     const selectedFamily=page.locator('[data-city-family="J44"]');
-    assert((await page.locator(".rb-city-tabs .tabs button").allTextContents()).join(",")==="城市相似度,全国分型","地域主入口");
+    assert((await page.locator(".tabline .tabs button").allTextContents()).join(",")==="城市相似度,职位偏好,全国分型,采集分段","地域主入口");
     assert((await selectedFamily.locator(".cc-value").allTextContents()).join(",")==="1.59,1.91","两城 J44 偏好");
     assert(await selectedFamily.evaluate(row=>row.classList.contains("rb-shared") && row.querySelectorAll(".cc-leader").length===2 &&
       Array.from(row.parentElement.children).every((el,i,list)=>!el.classList.contains("rb-shared") ||
@@ -84,9 +84,9 @@ async (page) => {
     const twoCities=page.locator(".tp-cities");
     assert((await twoCities.innerText()).includes("K115 · 30 条") && (await twoCities.innerText()).includes("B170 · 24 条"),"保留具体职位的两城计数");
     await twoCities.click();
-    await button("分段偏好").click();
-    await button("返回矩阵").click();
-    assert(await page.evaluate(()=>JV.state.cityView==="core" && JV.state.city==="K115" && JV.state.city2==="B170"),"从分段偏好回到原两城");
+    await button("职位偏好").click();
+    await button("城市相似度").click();
+    assert(await page.evaluate(()=>JV.state.cityView==="core" && JV.state.city==="K115" && JV.state.city2==="B170"),"从职位偏好回到原两城");
     const sectors=side=>page.locator(".cc-sector-list."+side+" [data-city-sector]");
     const sectorA=await sectors("a").first().getAttribute("data-city-sector");
     const sectorB=await sectors("b").evaluateAll((items,a)=>items.find(el=>el.dataset.citySector!==a)?.dataset.citySector,sectorA);
@@ -175,7 +175,7 @@ async (page) => {
     await button("报价与覆盖").click();
     assert(await page.getByRole("combobox",{name:"筛查口径"}).inputValue()==="S2", "查询段联动");
     await button("编码复核").click();
-    await button("内外报价").click();
+    await button("企业内外报价").click();
     assert(await page.locator(".internal-point").count()===109, "全体内外可比编码");
     const fixed=await panel();
     for(const text of ["14 / 83","+66.5%","+14.7%","第 3 → 第 20","223 / 1,375"])
@@ -193,7 +193,7 @@ async (page) => {
     await button("查找相近行业").click();
     await dialog.getByRole("button",{name:/EALDJm .*PCcrub/}).click();
     assert((await panel()).includes("82.5%") && (await panel()).includes("46 次"), "共招案例");
-    await button("内外报价").click();
+    await button("企业内外报价").click();
     await change("每层最少参考企业","5");
     await change("报价查询段","S1");
     assert(await page.locator(".internal-point").count()===82,"S1 编码");

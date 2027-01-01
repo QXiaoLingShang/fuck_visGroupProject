@@ -47,30 +47,6 @@
 #studio .compare-pair { gap:.4em; flex:none; align-items:center; padding-block:.5em; }
 .compare-pair .icon-btn { flex:none; }
 #studio .compare-pair .field { min-height:2.55em; }
-#studio .industry-tabs {
-  display:flex;
-  width:100%;
-  align-items:center;
-  justify-content:space-between;
-  gap:.6em;
-}
-#studio .industry-tabs .tabs {gap:clamp(6px,1.35vw,28px)}
-#studio .industry-tabs button {white-space:nowrap}
-#studio .industry-tabs button .prev {width:.8em;height:.8em;vertical-align:-.03em}
-@media (max-width:390px) {
-  #studio .tabline>.tabs:has(button:nth-child(5)) {gap:0;justify-content:space-between}
-  #studio .tabline>.tabs:has(button:nth-child(5)) button {font-size:3.6vw;padding-inline:.08em;}
-}
-#studio .industry-tabs .tabs button { font-size:clamp(14px,1.22vw,22px);padding:.46em .36em; }
-.industry-tabs+.hint:empty {display:none}
-#studio .local-check {display:inline-flex;gap:.38em;align-items:center;font-size:var(--small);padding:.45em .1em;}
-.local-check svg {width:1em;height:1em}
-@media(max-width:620px){
-  #studio .industry-tabs {gap:4px;}
-  #studio .industry-tabs .tabs {flex:1;justify-content:space-between;gap:2px}
-  #studio .industry-tabs .tabs button,#studio .local-check {font-size:clamp(11px,3.25vw,15px);padding:.65em .1em;}
-  #studio .local-check {margin-left:2vw;gap:2px;}
-}
 #studio .industry-mix { display:grid; gap:.35em; }
 #studio .industry-spread { gap:clamp(6px,1.35vh,17px); }
 @media(min-width:981px) and (min-height:735px) {

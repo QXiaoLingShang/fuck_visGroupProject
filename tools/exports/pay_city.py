@@ -136,7 +136,7 @@ def national_returns(nation, groups, data):
     return results
 
 
-def segment_lq(data):
+def segment_lq(data, frame):
     """沿用 11_q4_city_core.py 的同组同段基线，核对合并结果后保留逐段值。"""
     cities = data["core"]
     segments = sorted({block["seg"] for block in data["ribbons"]})
@@ -178,21 +178,49 @@ def segment_lq(data):
         j = main_seg[i]
         columns[segments[j]].append(family["id"])
         values[family["id"]] = [round(float(raw[k, j, i]), 3) if valid[k, j, i] else None for k in range(len(cities))]
+    # 保留每个实际采集段，不能用主查询段代表一座城市的全部记录。
+    keys = ["city", "query_segment", "job_family"]
+    assigned = frame.loc[frame["job_family"].notna()]
+    degree = assigned["edu_level"].ge(EDU_LEVEL_NAME.index("本科"))
+    index = pd.MultiIndex.from_product([cities, segments, [f["id"] for f in families]], names=keys)
+    totals_by_cell = degree.groupby([assigned[k] for k in keys]).agg(["size", "sum"]).reindex(index, fill_value=0)
+    np.testing.assert_array_equal(totals_by_cell["size"].to_numpy().reshape(counts.shape), counts)
+    bachelors = totals_by_cell["sum"].to_numpy().reshape(counts.shape)
+
+    def status(k, j, i):
+        if segments[j] not in sampled[cities[k]]:
+            return "未采集"
+        if expected[k, j, i] <= 0:
+            return "基准不足"
+        if not covered[k, j, i]:
+            return "小样本"
+        return "可比" if valid[k, j, i] else "疑似漏采"
+
     diagnostics = {}
+    by_segment = {}
     for i, family in enumerate(families):
         j = main_seg[i]
         diagnostics[family["id"]] = [
             [int(counts[k, j, i]), round(float(expected[k, j, i]), 3),
              round(float(raw[k, j, i]), 3) if np.isfinite(raw[k, j, i]) else None,
-             ("未采集" if segments[j] not in sampled[city] else
-              "基准不足" if expected[k, j, i] <= 0 else
-              "小样本" if not covered[k, j, i] else
-              "疑似漏采" if not valid[k, j, i] else "可比")]
-            for k, city in enumerate(cities)
+             status(k, j, i)]
+            for k in range(len(cities))
         ]
+        by_segment[family["id"]] = {
+            city: {seg: [int(counts[k, t, i]), int(bachelors[k, t, i]),
+                         round(float(expected[k, t, i]), 3), status(k, t, i)]
+                   for t, seg in enumerate(segments) if seg in sampled[city]}
+            for k, city in enumerate(cities)
+        }
     from collections import Counter
     print("城市和职位族", Counter(cell[3] for col in diagnostics.values() for cell in col))
-    return {"diagnostics": diagnostics, "columns": columns, "sampled": {city: sorted(s) for city, s in sampled.items()}, "values": values}
+    print("分段学历：职位族、城市、查询段、记录、本科及以上、预期、覆盖")
+    for family, records in by_segment.items():
+        for city, blocks in records.items():
+            for seg, cell in blocks.items():
+                print(family, city, seg, *cell)
+    return {"diagnostics": diagnostics, "columns": columns, "sampled": {city: sorted(s) for city, s in sampled.items()},
+            "values": values, "bySegment": by_segment}
 
 
 def main():
@@ -209,7 +237,7 @@ def main():
         "nationProfile": national_profile(comparable),
         "ridgelines": ridgelines(frame, nation, data),
         "returns": national_returns(nation, groups, data),
-        "lq": segment_lq(data),
+        "lq": segment_lq(data, frame),
     }
     serialized = json.dumps(output, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     (APP_DATA / "pay-city.js").write_text(

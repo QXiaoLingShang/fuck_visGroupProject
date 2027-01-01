@@ -73,7 +73,7 @@
           g.classed("selecting", true);
         }
         JV.tip.hide();
-        preview(start, p);
+        preview(start, p, e);
       })
       .on("pointerup.region", (e) => {
         if (e.pointerId !== pointer) return;
@@ -383,16 +383,20 @@
     const selectedRows = universe.filter((d) => selectedIds.has(id(d)));
     const sx = (d) => x(titles ? d[yKey] : d.bachelor),
       sy = (d) => y(titles ? d.bachelor : d[yKey]);
-    function inspect(items, e = {}, bounds = "") {
+    function combined(items, e) {
       const ids = e.ctrlKey || e.metaKey || e.altKey ? new Set(selectedIds) : new Set();
       for (const d of items) {
         const key = id(d);
         if (e.altKey) ids.delete(key);
         else ids.add(key);
       }
+      return ids;
+    }
+    function inspect(items, e = {}, bounds = "") {
+      const ids = combined(items, e);
       keep({
         selection: [...ids].join(),
-        brushRect: ids.size === items.length && !e.ctrlKey && !e.metaKey && !e.altKey ? bounds : "",
+        brushRect: ids.size && !e.ctrlKey && !e.metaKey && !e.altKey ? bounds : "",
       });
     }
     const toggle = (d) => {
@@ -534,15 +538,16 @@
       aside.prepend(pane);
     }
     function rect(p, q) {
-      const [x0, x1] = [p[0], clamp(q[0], left, right)].sort(d3.ascending);
-      const [y0, y1] = [p[1], clamp(q[1], top, bottom)].sort(d3.ascending);
+      const [x0, x1] = [p[0],q[0]].map(v=>clamp(v,left,right)).sort(d3.ascending);
+      const [y0, y1] = [p[1],q[1]].map(v=>clamp(v,top,bottom)).sort(d3.ascending);
       const selected = rows.filter((d) => x0 <= sx(d) && sx(d) <= x1 && y0 <= sy(d) && sy(d) <= y1);
       return { x0, x1, y0, y1, selected };
     }
     dragPlot(
       g,
-      (u, v) => u >= left && u <= right && v >= top && v <= bottom,
-      (p, q) => {
+      // 允许在轴线外侧起拖，包含恰好落在 0% 或 100% 上的点。
+      (u, v) => u >= left - 4 && u <= right + 4 && v >= top - 4 && v <= bottom + 4,
+      (p, q, e) => {
         const { x0, x1, y0, y1, selected } = rect(p, q);
         cross.style("display", "none");
         light(null);
@@ -552,19 +557,19 @@
           .attr("y", y0)
           .attr("width", x1 - x0)
           .attr("height", y1 - y0);
-        const active = new Set(selected);
-        dots.classed("faded", (d) => !active.has(d));
+        const active = combined(selected, e);
+        dots.classed("faded", (d) => !active.has(id(d)));
         label(
           (x0 + x1) / 2,
           y0 - 16,
-          selected.length + unit + " · " + int(d3.sum(selected, (d) => d.n)) + " 条记录",
+          active.size + unit + " · " + int(d3.sum(universe, d => active.has(id(d)) ? d.n : 0)) + " 条记录",
           left,
           right,
         );
       },
       (p, q, e) => {
         const { selected, x0, x1, y0, y1 } = rect(p, q);
-        if (selected.length) inspect(selected, e, [x.invert(x0), x.invert(x1), y.invert(y0), y.invert(y1)].join());
+        inspect(selected, e, [x.invert(x0), x.invert(x1), y.invert(y0), y.invert(y1)].join());
       },
       () => {
         region.style("display", "none");

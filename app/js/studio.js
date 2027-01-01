@@ -53,11 +53,12 @@
       btn(
         [icon("plus"), "收藏当前视图"],
         () => {
-          const title = document.querySelector(".canvas h1").textContent;
+          const title = document.querySelector(".canvas h1").firstChild.textContent;
+          const subject = bookmarkSubject();
           const view = { ...s };
           store(
             [
-              { title: title + "　" + s.fam + " / " + s.fam2 + "　" + new Date().toLocaleTimeString("zh-CN"), view },
+              { title: title + "　" + subject + "　" + new Date().toLocaleTimeString("zh-CN"), view },
               ...saved.filter((r) => JSON.stringify(r.view) !== JSON.stringify(view)),
             ].slice(0, 16),
           );
@@ -69,7 +70,7 @@
         h(
           ".row",
           null,
-          item(title, () => keep(view)),
+          item(title, () => keep({...Studio.titleJoint.blank,tj:"",selection:"",brushRect:"",...view})),
           ib("close", "移除书签", () => store(saved.filter((_, j) => j !== i))),
         ),
       ),
@@ -78,6 +79,8 @@
         item(title, () =>
           set({
             ...Studio.reset,
+            selection:"",brushRect:"",
+            ...Studio.titleJoint.blank,tj:"",
             heat: "share",
             w: JV.baseWeights,
             pfam: "0",
@@ -95,9 +98,32 @@
       )),
     );
   }
+  function bookmarkSubject() {
+    if (s.selection) return "选中 "+s.selection.split(",").length+(s.scene==="city"?" 座城市":s.scene==="industry"?" 个行业":" 个职位");
+    const pair=(a,b)=>Studio.solo()?a:a+" / "+b;
+    if (s.scene==="jobs" && s.jview==="titles")
+      return Studio.titleJoint.bookmark() || document.querySelector('.inspector select[aria-label^="答卷示例"]')?.value || s.fam;
+    if (s.scene==="city" && ["nation","both"].includes(s.cityView)) {
+      const {ids}=Studio.scatterSample(s);
+      return ids.includes(s.nationwide)?s.nationwide:ids[0];
+    }
+    if (["atlas","overview"].includes(s.scene)) return ({nation:"全国",core:"核心城市",noncore:"非核心城市"})[s.scope];
+    if (s.scene==="jobs" && s.jview==="sets") return [s.fam,s.fam2,s.famC,s.famD].filter(Boolean).join(" / ");
+    if (s.scene==="pay" && ["model","ranks"].includes(s.payView)){
+      if(s.part==="industry")return pair(s.ind||"CbBLwi",s.ind2);
+      if(["edu","exp"].includes(s.part))return (s.part==="edu"?"学历":"经验")+(s.payLevel?" · "+s.payLevel:"");
+    }
+    if (s.scene==="city" || s.scene==="lens" && s.group==="c") return pair(s.city,s.city2);
+    if (s.scene==="industry" || s.scene==="check" && s.test==="4" || s.scene==="lens" && s.group==="i")
+      return pair(s.ind||"CbBLwi",s.ind2);
+    if (s.scene==="check" && ["3","5"].includes(s.test))
+      return document.querySelector('select[aria-label="复核职位编码"],select[aria-label="内外报价编码"]')?.value || s.titleId || s.fam;
+    return pair(s.fam,s.fam2);
+  }
   function notes() {
     open(
       "口径与操作",
+      h("p",null,"标题下方的横排显示本专题全部入口，高亮项标出当前位置。月薪分布在标题旁切换分组。行业分型可查需求重叠，报价与覆盖、条件筛查可查口径对照。点高亮项返回所属视图，撤销可回到原来的选择。"),
       h(
         "p",
         null,

@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from tools.exports import PROCESSED, ROOT, read_app_data
-from enrich import load_enriched
+from enrich import EDU_LEVEL_NAME, load_enriched
 from common import load_flagged
 from city_lib import MIN_CITY_N, load_d2
 
@@ -148,6 +148,28 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual({best.city_a, best.city_b}, {"Y633", "S542"})
         lq = table("q4_core_family_lq", index_col=0)
         self.assertTrue(lq.loc[["Y633", "S542"], "J44"].isna().all())
+
+    def test_q4_segment_degrees(self):
+        lq = read_app_data("pay-city.js", "JOBVIS_PAY_CITY")["lq"]
+        blocks = self.bc.groupby("city").query_segment.unique()
+        rows = self.core.groupby(["job_family", "city", "query_segment"])
+        totals = rows.size().to_dict()
+        degrees = rows.edu_level.apply(lambda x: x.ge(EDU_LEVEL_NAME.index("本科")).sum()).to_dict()
+        self.assertEqual(set(lq["bySegment"]), set(self.core.job_family))
+        for family, cities in lq["bySegment"].items():
+            self.assertEqual(set(cities), set(blocks.index))
+            for city, segments in cities.items():
+                self.assertEqual(set(segments), set(blocks[city]))
+                for seg, (n, bachelor, expected, status) in segments.items():
+                    key = family, city, seg
+                    self.assertEqual((n, bachelor), (totals.get(key, 0), degrees.get(key, 0)))
+                    if status == "可比":
+                        self.assertGreater(n, 0)
+                        self.assertGreater(expected, 0)
+        case = lq["bySegment"]["J31"]
+        self.assertEqual(case["S542"]["S3"][3], "疑似漏采")
+        self.assertEqual([k for k in case["Y633"] if all(case[c][k][3] == "可比"
+                          for c in ("Y633", "S542"))], ["S1"])
 
     def test_q5_residuals_and_rank_reversal(self):
         _, residual, _ = fit_effects(self.bc, ["education", "experience", "city", "is_parttime"])
